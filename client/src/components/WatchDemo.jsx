@@ -1,3 +1,5 @@
+// auto-garage-crm/client/src/components/WatchDemo.jsx
+
 import React, { useState } from "react";
 import {
   FiPlay,
@@ -8,32 +10,69 @@ import {
 } from "react-icons/fi";
 import { useTheme } from "../contexts/ThemeContext";
 
+// Extracts the 11-character video ID from watch, embed, shorts or youtu.be links
+const getYouTubeId = (url) => {
+  const match = url.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/
+  );
+  return match ? match[1] : null;
+};
+
+// Thumbnail priority: custom `thumbnail` field > YouTube auto thumbnail > null
+// (null means the card falls back to the first frame of the video file)
+const getThumbnail = (video) => {
+  if (video.thumbnail) return video.thumbnail;
+  const id = getYouTubeId(video.src);
+  return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : null;
+};
+
+const videos = [
+  {
+    id: 6,
+    title: "The MotorDesk CRM",
+    subtitle: "Home/Login Overview",
+    src: "https://www.youtube.com/watch?v=0r2GmauvrdQ",
+  },
+  {
+    id: 5,
+    title: "Pricing plans and payment",
+    subtitle: "Full Overview",
+    src: "https://www.youtube.com/watch?v=UOJDAlGduso",
+  },
+  {
+    id: 1,
+    title: "Car Dashboard",
+    subtitle: "Full Dashboard Overview",
+    src: "https://youtu.be/QMu5GrvEjQ0",
+  },
+  {
+    id: 2,
+    title: "Bike Dashboard",
+    subtitle: "Full Dashboard Overview",
+    src: "https://www.youtube.com/watch?v=vjdl1_AzNVw",
+  },
+  {
+    id: 3,
+    title: "Washing Dashboard",
+    subtitle: "Full Dashboard Overview",
+    src: "https://www.youtube.com/watch?v=e0Bj5lyTxFw",
+  },
+  {
+    id: 4,
+    title: "Puncher Shop Dashboard",
+    subtitle: "Full Dashboard Overview",
+    src: "https://www.youtube.com/watch?v=Sx7HdOJz1AQ",
+  },
+
+];
+
 export default function WatchDemo({ isOpen, onClose }) {
   const { isDark } = useTheme();
   const [selectedVideo, setSelectedVideo] = useState(null);
 
   if (!isOpen) return null;
 
-  const videos = [
-    {
-      id: 1,
-      title: "English",
-      subtitle: "Product Overview",
-      src: "https://pub-42af405ceba340aebd5fb14bbd59d42d.r2.dev/vedios/English.mp4",
-    },
-    {
-      id: 2,
-      title: "Telugu",
-      subtitle: "తెలుగు వివರಣ",
-      src: "https://pub-42af405ceba340aebd5fb14bbd59d42d.r2.dev/vedios/Telugu-website.mp4",
-    },
-    {
-      id: 3,
-      title: "Kannada",
-      subtitle: "ಕನ್ನಡ ವಿವರಣೆ",
-      src: "https://pub-42af405ceba340aebd5fb14bbd59d42d.r2.dev/vedios/Kannada.mp4",
-    },
-  ];
+  const ytId = selectedVideo ? getYouTubeId(selectedVideo.src) : null;
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
@@ -106,9 +145,26 @@ export default function WatchDemo({ isOpen, onClose }) {
                         : "bg-[#F8FAFC] border-[#CBD5E1] group-hover:border-[#001F3F]"
                     }`}
                   >
+                    {getThumbnail(video) ? (
+                      <img
+                        src={getThumbnail(video)}
+                        alt={video.title}
+                        loading="lazy"
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                    ) : (
+                      // No image available: show the first frame of the file
+                      <video
+                        src={`${video.src}#t=0.5`}
+                        preload="metadata"
+                        muted
+                        playsInline
+                        className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                      />
+                    )}
                     <div className="absolute inset-0 flex items-center justify-center z-10">
                       <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#001F3F] text-white flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
-                        <FiPlay className="ml-1" size={20} sm:size={24} />
+                        <FiPlay className="ml-1" size={22} />
                       </div>
                     </div>
                     <div className="absolute inset-0 bg-[#000814]/20 group-hover:bg-transparent transition-all"></div>
@@ -120,7 +176,7 @@ export default function WatchDemo({ isOpen, onClose }) {
                         isDark ? "text-white" : "text-[#001F3F]"
                       }`}
                     >
-                      {video.title} Node
+                      {video.title}
                     </h3>
                     <p className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">
                       {video.subtitle}
@@ -154,13 +210,29 @@ export default function WatchDemo({ isOpen, onClose }) {
                   isDark ? "border-white/10" : "border-[#CBD5E1]"
                 }`}
               >
-                <video
-                  controls
-                  autoPlay
-                  className="w-full h-auto max-h-[40vh] sm:max-h-[50vh]"
-                >
-                  <source src={selectedVideo.src} type="video/mp4" />
-                </video>
+                {ytId ? (
+                  // YouTube links must use the embed URL inside an iframe
+                  <div className="aspect-video w-full">
+                    <iframe
+                      key={ytId}
+                      className="w-full h-full"
+                      src={`https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0`}
+                      title={selectedVideo.title}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                      allowFullScreen
+                    />
+                  </div>
+                ) : (
+                  // Direct files (R2 .mp4) keep using the video tag
+                  <video
+                    key={selectedVideo.src}
+                    controls
+                    autoPlay
+                    className="w-full h-auto max-h-[40vh] sm:max-h-[50vh]"
+                  >
+                    <source src={selectedVideo.src} type="video/mp4" />
+                  </video>
+                )}
               </div>
             </div>
           )}
@@ -178,7 +250,7 @@ export default function WatchDemo({ isOpen, onClose }) {
             <div className="flex items-center gap-2">
               <FiVideo className="text-blue-500" size={14} />
               <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
-                Nodes: 03
+                Nodes: {String(videos.length).padStart(2, "0")}
               </span>
             </div>
             <div className="flex items-center gap-2">

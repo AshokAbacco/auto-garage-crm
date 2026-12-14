@@ -1,6 +1,9 @@
+// src/bikePages/StaffSalary/Components/PayslipModal.jsx
 import React from "react";
 import jsPDF from "jspdf";
 import html2pdf from "html2pdf.js";
+import { FiDownload, FiX } from "react-icons/fi";
+import { btnBase } from "../../bikeUi";
 
 const PayslipModal = ({ salary, user, onClose }) => {
   if (!salary) return null;
@@ -39,8 +42,8 @@ const PayslipModal = ({ salary, user, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex justify-center items-center z-50 p-4">
-      <div className="bg-white w-full max-w-3xl max-h-[90vh] rounded-lg shadow-xl overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-[#000814]/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border-2 border-[#CBD5E1] bg-white shadow-2xl sm:rounded-2xl">
         
         {/* Scrollable Content */}
         <div className="overflow-y-auto flex-1">
@@ -205,19 +208,20 @@ const PayslipModal = ({ salary, user, onClose }) => {
         </div>
 
         {/* ACTION BAR - FIXED AT BOTTOM */}
-        <div className="flex justify-between items-center px-8 py-4 bg-slate-50 border-t border-slate-200">
+        <div className="grid grid-cols-2 gap-2 border-t-2 border-[#CBD5E1] bg-[#F8FAFC] p-3 sm:flex sm:justify-end sm:p-4">
           <button
-            onClick={downloadPDF}
-            className="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded text-sm font-semibold transition-colors"
-          >
-            ⬇ Download PDF
-          </button>
-
-          <button
+            type="button"
             onClick={onClose}
-            className="text-slate-600 hover:text-slate-900 font-semibold text-sm px-5 py-2.5 rounded hover:bg-slate-100 transition-colors"
+            className={`${btnBase} h-11 border-2 border-[#CBD5E1] px-5 text-[#001F3F] hover:bg-white`}
           >
-            ✕ Close
+            <FiX size={14} /> Close
+          </button>
+          <button
+            type="button"
+            onClick={downloadPDF}
+            className={`${btnBase} h-11 bg-[#001F3F] px-5 text-white shadow-xl hover:bg-black`}
+          >
+            <FiDownload size={14} /> Download PDF
           </button>
         </div>
       </div>

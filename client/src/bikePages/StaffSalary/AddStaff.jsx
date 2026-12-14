@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { X, ChevronDown, IndianRupee, Gift, CalendarX, TrendingDown, Calculator } from "lucide-react";
+import { FiX, FiUser, FiGift, FiCalendar, FiInfo } from "react-icons/fi";
+import { FaRupeeSign } from "react-icons/fa";
+import { FieldLabel, tk, btnBase, inputClass } from "../bikeUi";
 import { toast } from "react-hot-toast";
 import api from "../../utils/axiosInstance";
 
@@ -126,71 +128,77 @@ const fetchStaff = async () => {
   const monthlySalary = selectedStaffData ? selectedStaffData.annualSalary / 12 : 0;
   const netSalary = monthlySalary + Number(formData.bonus || 0) - deductions;
 
+  const t = tk(isDark);
+  const input = inputClass(isDark);
+  const money0 = (v) =>
+    Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+
   return (
-    <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-50 p-4"
-      style={{ animation: "fadeIn 0.3s ease-out" }}
-    >
-      <div
-        className={`rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl ${
-          isDark ? "bg-gradient-to-br from-gray-800 to-gray-900" : "bg-white"
-        }`}
-        style={{ animation: "slideUp 0.3s ease-out" }}
+    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-[#000814]/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <form
+        onSubmit={handleSubmit}
+        className={`flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border-2 sm:rounded-2xl ${t.card}`}
       >
         {/* Header */}
         <div
-          className={`sticky top-0 z-10 backdrop-blur-xl border-b px-6 py-5 flex items-center justify-between ${
-            isDark ? "bg-gray-800/90 border-gray-700" : "bg-white/90 border-gray-200"
-          }`}
+          className={`flex items-center gap-3 border-b-2 px-4 py-3 ${t.cardHead}`}
         >
-          <div>
-            <h3 className="text-2xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent">
-              {salary ? "Edit Salary Entry" : "Add Salary Entry"}
+          <div
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${t.chipNavy}`}
+          >
+            <FaRupeeSign size={14} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3
+              className={`truncate text-[14px] font-black uppercase tracking-tight ${t.heading}`}
+            >
+              {salary ? "Edit salary entry" : "Add salary entry"}
             </h3>
-            <p className={`text-sm mt-1 ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-              {salary ? "Update employee salary details" : "Create new salary record"}
+            <p className={`truncate text-[12px] ${t.muted}`}>
+              {salary
+                ? "Update employee salary details"
+                : "Create new salary record"}
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className={`p-2 rounded-xl transition-all duration-300 hover:scale-110 hover:rotate-90 active:scale-95 ${
-              isDark ? "text-gray-400 hover:bg-gray-700" : "text-gray-500 hover:bg-gray-100"
-            }`}
+            aria-label="Close"
+            className={`flex h-8 w-8 items-center justify-center rounded-xl border-2 ${t.btnGhost}`}
           >
-            <X size={24} />
+            <FiX size={14} />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           {/* Staff Selection */}
           <div>
-            <label className={`block text-sm font-semibold mb-2 ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-              Select Staff Member *
-            </label>
-            <div className="relative">
-              <select
-                required
-                value={formData.staffId}
-                onChange={(e) => handleChange("staffId", e.target.value)}
-                disabled={!!salary}
-                className={`w-full appearance-none border-2 rounded-xl px-4 py-3 pr-10 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500/50 ${
-                  isDark
-                    ? "bg-gray-900/50 border-gray-700 text-white focus:bg-gray-900"
-                    : "bg-gray-50 border-gray-200 text-gray-900 focus:bg-white"
-                } ${salary ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
-              >
-                <option value="">-- Select Staff --</option>
-                {staffList.map((staff) => (
-                  <option key={staff.id} value={staff.id}>
-                    {staff.name} - {staff.role}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${isDark ? "text-gray-500" : "text-gray-400"}`} size={20} />
-            </div>
+            <FieldLabel
+              isDark={isDark}
+              icon={<FiUser size={12} />}
+              label="Select staff member"
+              required
+            />
+            <select
+              required
+              value={formData.staffId}
+              onChange={(e) => handleChange("staffId", e.target.value)}
+              disabled={!!salary}
+              className={inputClass(
+                isDark,
+                salary ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+              )}
+            >
+              <option value="">-- Select staff --</option>
+              {staffList.map((staff) => (
+                <option key={staff.id} value={staff.id}>
+                  {staff.name} - {staff.role}
+                </option>
+              ))}
+            </select>
             {salary && (
-              <p className={`text-xs mt-2 ${isDark ? "text-gray-500" : "text-gray-600"}`}>
+              <p className={`mt-1 text-[12px] ${t.muted}`}>
                 Staff cannot be changed when editing
               </p>
             )}
@@ -198,167 +206,119 @@ const fetchStaff = async () => {
 
           {/* Staff Details */}
           {selectedStaffData && (
-            <div
-              className={`p-5 rounded-2xl border bg-gradient-to-br ${
-                isDark ? "from-blue-500/10 to-purple-500/10 border-blue-500/30" : "from-blue-50 to-purple-50 border-blue-200"
-              }`}
-            >
-              <h4 className={`font-bold text-lg mb-4 flex items-center gap-2 ${isDark ? "text-white" : "text-gray-900"}`}>
-                <Calculator size={20} className="text-blue-500" />
-                Staff Information
-              </h4>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {[
-                  { label: "Role", value: selectedStaffData.role },
-                  { label: "Annual Salary", value: `₹${selectedStaffData.annualSalary.toLocaleString()}` },
-                  { label: "Monthly Salary", value: `₹${monthlySalary.toLocaleString("en-IN", { maximumFractionDigits: 0 })}` },
-                  { label: "Per Day Salary", value: `₹${perDaySalary.toFixed(2)}` },
-                ].map((item, i) => (
-                  <div key={i} className={`p-3 rounded-xl ${isDark ? "bg-white/5" : "bg-white/70"}`}>
-                    <p className={`text-xs mb-1 ${isDark ? "text-gray-400" : "text-gray-600"}`}>{item.label}</p>
-                    <p className={`font-bold ${isDark ? "text-white" : "text-gray-900"}`}>{item.value}</p>
-                  </div>
-                ))}
-              </div>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+              {[
+                { label: "Role", value: selectedStaffData.role },
+                {
+                  label: "Annual salary",
+                  value: `₹${selectedStaffData.annualSalary.toLocaleString()}`,
+                },
+                { label: "Monthly salary", value: `₹${money0(monthlySalary)}` },
+                { label: "Per day", value: `₹${perDaySalary.toFixed(2)}` },
+              ].map((item) => (
+                <div key={item.label} className={`rounded-xl border-2 p-3 ${t.inner}`}>
+                  <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">
+                    {item.label}
+                  </p>
+                  <p className={`truncate text-[14px] font-black ${t.heading}`}>
+                    {item.value}
+                  </p>
+                </div>
+              ))}
             </div>
           )}
 
           {/* Salary Fields */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* Bonus */}
-            <div className="group">
-              <label className={`block text-sm font-semibold mb-2 flex items-center gap-2 ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                <Gift size={16} className="text-green-500" />
-                Bonus (₹)
-              </label>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <FieldLabel isDark={isDark} icon={<FiGift size={12} />} label="Bonus (₹)" />
               <input
                 type="number"
                 min="0"
                 value={formData.bonus}
                 onChange={(e) => handleChange("bonus", e.target.value)}
-                className={`w-full border-2 rounded-xl px-4 py-3 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500/50 focus:border-green-500 ${
-                  isDark
-                    ? "bg-gray-900/50 border-gray-700 text-white placeholder-gray-500 focus:bg-gray-900"
-                    : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:bg-white"
-                }`}
+                className={input}
                 placeholder="Enter bonus amount"
               />
             </div>
 
-            {/* Leaves Taken */}
-            <div className="group">
-              <label className={`block text-sm font-semibold mb-2 flex items-center gap-2 ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                <CalendarX size={16} className="text-orange-500" />
-                Leaves Taken (Days)
-              </label>
+            <div>
+              <FieldLabel
+                isDark={isDark}
+                icon={<FiCalendar size={12} />}
+                label="Leaves taken (days)"
+              />
               <input
                 type="number"
                 min="0"
                 value={formData.leaves}
                 onChange={(e) => handleChange("leaves", e.target.value)}
-                className={`w-full border-2 rounded-xl px-4 py-3 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 ${
-                  isDark
-                    ? "bg-gray-900/50 border-gray-700 text-white placeholder-gray-500 focus:bg-gray-900"
-                    : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:bg-white"
-                }`}
+                className={input}
                 placeholder="Enter number of leaves"
               />
             </div>
+          </div>
 
-            {/* Leave Deduction */}
-            <div className="group">
-              <label className={`block text-sm font-semibold mb-2 flex items-center gap-2 ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                <TrendingDown size={16} className="text-red-500" />
-                Leave Deduction (₹)
-              </label>
-              <div
-                className={`w-full border-2 rounded-xl px-4 py-3 font-bold text-red-600 ${
-                  isDark ? "bg-red-500/10 border-red-500/30" : "bg-red-50 border-red-200"
-                }`}
-              >
-                ₹{deductions.toLocaleString()}
-              </div>
+          {/* Totals */}
+          <div
+            className={`grid grid-cols-2 gap-3 rounded-xl border-2 p-4 ${t.inner}`}
+          >
+            <div>
+              <p className="text-[12px] font-black uppercase tracking-[0.2em] text-slate-400">
+                Leave deduction
+              </p>
+              <p className="text-[16px] font-black text-red-500">
+                − ₹{deductions.toLocaleString()}
+              </p>
             </div>
-
-            {/* Net Salary */}
-            <div className="group">
-              <label className={`block text-sm font-semibold mb-2 flex items-center gap-2 ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                <IndianRupee size={16} className="text-emerald-500" />
-                Net Salary (₹)
-              </label>
-              <div
-                className={`w-full border-2 rounded-xl px-4 py-3 font-bold text-emerald-600 flex items-center gap-2 ${
-                  isDark ? "bg-emerald-500/10 border-emerald-500/30" : "bg-emerald-50 border-emerald-200"
-                }`}
-              >
-                <IndianRupee size={20} />
-                {netSalary.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
-              </div>
+            <div>
+              <p className="text-[12px] font-black uppercase tracking-[0.2em] text-slate-400">
+                Net salary
+              </p>
+              <p className={`text-[18px] font-black ${t.heading}`}>
+                ₹{money0(netSalary)}
+              </p>
             </div>
           </div>
 
           {/* Calculation Note */}
           {selectedStaffData && (
-            <div
-              className={`p-4 rounded-2xl text-sm ${
-                isDark ? "bg-blue-500/10 text-blue-400 border-2 border-blue-500/30" : "bg-blue-50 text-blue-700 border-2 border-blue-200"
-              }`}
-            >
-              <p className="font-bold mb-2 flex items-center gap-2">
-                <Calculator size={16} />
-                Calculation Method:
+            <div className={`rounded-xl border-2 p-3 text-[12px] ${t.inner} ${t.body}`}>
+              <p className={`mb-1 flex items-center gap-1.5 font-black uppercase tracking-wider ${t.heading}`}>
+                <FiInfo size={12} /> How it's calculated
               </p>
-              <div className="space-y-1 ml-6">
-                <p>
-                  Net Salary = Monthly Salary (₹{monthlySalary.toLocaleString("en-IN", { maximumFractionDigits: 0 })}) 
-                  + Bonus (₹{Number(formData.bonus || 0).toLocaleString()}) 
-                  - Leave Deduction (₹{deductions.toLocaleString()})
-                </p>
-                <p>
-                  Leave Deduction = Per Day Salary (₹{perDaySalary.toFixed(2)}) × Leaves ({formData.leaves || 0})
-                </p>
-              </div>
+              <p>
+                Net salary = Monthly salary (₹{money0(monthlySalary)}) + Bonus (₹
+                {Number(formData.bonus || 0).toLocaleString()}) − Leave deduction
+                (₹{deductions.toLocaleString()})
+              </p>
+              <p>
+                Leave deduction = Per day salary (₹{perDaySalary.toFixed(2)}) ×
+                Leaves ({formData.leaves || 0})
+              </p>
             </div>
           )}
+        </div>
 
-          {/* Buttons */}
-          <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={loading}
-              className={`flex-1 px-6 py-3.5 border-2 rounded-xl font-semibold transition-all duration-300 hover:scale-105 active:scale-95 ${
-                isDark
-                  ? "border-gray-700 text-gray-300 hover:bg-gray-800"
-                  : "border-gray-300 text-gray-700 hover:bg-gray-50"
-              } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading || !formData.staffId}
-              className={`group relative flex-1 px-6 py-3.5 bg-gradient-to-r from-emerald-600 to-blue-600 text-white rounded-xl font-semibold overflow-hidden shadow-lg hover:shadow-2xl hover:shadow-emerald-500/50 hover:scale-105 active:scale-95 transition-all duration-300 ${
-                loading || !formData.staffId ? "opacity-50 cursor-not-allowed" : ""
-              }`}
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700"></div>
-              <span className="relative">{loading ? "Saving..." : salary ? "Update Entry" : "Add Entry"}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <style jsx>{`
-        @keyframes fadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes slideUp {
-          from { opacity: 0; transform: translateY(20px) scale(0.95); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-      `}</style>
+        {/* Buttons */}
+        <div className={`grid grid-cols-2 gap-2 border-t-2 p-3 sm:p-4 ${t.line}`}>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={loading}
+            className={`${btnBase} h-11 border-2 ${t.btnGhost}`}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={loading || !formData.staffId}
+            className={`${btnBase} h-11 ${t.btnPrimary} shadow-xl`}
+          >
+            {loading ? "Saving…" : salary ? "Update entry" : "Add entry"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 };

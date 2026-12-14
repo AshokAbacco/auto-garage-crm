@@ -1,19 +1,57 @@
 // client/src/pages/BikeDashboard.jsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  Suspense,
+  lazy,
+} from "react";
+import { useNavigate } from "react-router-dom";
 import {
-  Wrench,
-  Clock,
-  CheckCircle,
-  IndianRupee,
-  TrendingUp,
-  Users,
-  Settings,
-} from "lucide-react";
+  FiTool,
+  FiClock,
+  FiCheckCircle,
+  FiDollarSign,
+  FiTrendingUp,
+  FiPieChart,
+  FiBell,
+  FiLayers,
+  FiCalendar,
+  FiRefreshCw,
+  FiChevronRight,
+  FiGrid,
+  FiSettings,
+} from "react-icons/fi";
 import { useTheme } from "../contexts/ThemeContext";
 import api from "../utils/axiosInstance";
+import {
+  PAGE,
+  SectionTitle,
+  StatCard,
+  Panel,
+  EmptyList,
+  Plate,
+  tk,
+} from "./bikeUi";
+
+const RevenueChart = lazy(() => import("../components/Dashboard/RevenueChart"));
+const ServiceStatusPieChart = lazy(
+  () => import("../components/Dashboard/ServiceTypesPieChart"),
+);
+
+const ChartFallback = ({ isDark, h = "h-60" }) => (
+  <div
+    className={`${h} w-full animate-pulse rounded-xl ${isDark ? "bg-white/5" : "bg-slate-100"}`}
+  />
+);
+
+const fmtNum = (v) => (Number(v) || 0).toLocaleString("en-IN");
 
 export default function BikeDashboard() {
   const { isDark } = useTheme();
+  const navigate = useNavigate();
+  const t = tk(isDark);
 
   const [services, setServices] = useState([]);
   const [invoices, setInvoices] = useState([]);
@@ -24,8 +62,8 @@ export default function BikeDashboard() {
   // ===============================
   // FETCH BACKEND DATA (FIXED)
   // ===============================
-  useEffect(() => {
-    const loadDashboard = async () => {
+  const loadDashboard = useCallback(async () => {
+      setLoading(true);
       try {
         const [servicesRes, invoiceRes, reminderRes] = await Promise.all([
           api.get("/api/bike-services"),
@@ -47,10 +85,11 @@ export default function BikeDashboard() {
       } finally {
         setLoading(false);
       }
-    };
-
-    loadDashboard();
   }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
 
   // ===============================
   // DASHBOARD STATS
@@ -105,221 +144,425 @@ export default function BikeDashboard() {
   // PRIORITY COLOR
   // ===============================
   const getPriorityColor = (priority) => {
-    if (isDark) {
-      if (priority === "high") return "bg-red-900/30 text-red-400";
-      if (priority === "medium") return "bg-yellow-900/30 text-yellow-400";
-      return "bg-green-900/30 text-green-400";
-    } else {
-      if (priority === "high") return "bg-red-100 text-red-700";
-      if (priority === "medium") return "bg-yellow-100 text-yellow-700";
-      return "bg-green-100 text-green-700";
-    }
+    if (priority === "high")
+      return "bg-red-500/10 text-red-500 border-red-500/30";
+    if (priority === "medium")
+      return "bg-amber-500/10 text-amber-600 border-amber-500/30";
+    return "bg-green-500/10 text-green-600 border-green-500/30";
   };
 
-  if (loading) {
+  /* ---------- chart data (derived from the data above, UI only) ---------- */
+  const statusDistribution = useMemo(() => {
+    const map = {};
+    services.forEach((s) => {
+      const key = String(s.status || "Pending")
+        .trim()
+        .toUpperCase()
+        .replace(/[\s-]+/g, "_");
+      map[key] = (map[key] || 0) + 1;
+    });
+    return Object.entries(map).map(([name, value]) => ({ name, value }));
+  }, [services]);
+
+  const monthlyRevenue = useMemo(() => {
+    const now = new Date();
+    const months = Array.from({ length: 6 }).map((_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
+      return {
+        key: `${d.getFullYear()}-${d.getMonth()}`,
+        month: d.toLocaleString("default", { month: "short" }),
+        revenue: 0,
+        invoices: 0,
+      };
+    });
+    invoices
+      .filter((inv) => inv.status === "Paid")
+      .forEach((inv) => {
+        const d = new Date(inv.createdAt);
+        if (isNaN(d)) return;
+        const m = months.find(
+          (x) => x.key === `${d.getFullYear()}-${d.getMonth()}`,
+        );
+        if (m) {
+          m.revenue += Number(inv.grandTotal || 0);
+          m.invoices += 1;
+        }
+      });
+    return months.some((m) => m.invoices > 0)
+      ? months.map(({ month, revenue, invoices }) => ({
+          month,
+          revenue,
+          invoices,
+        }))
+      : [];
+  }, [invoices]);
+
+  const pageBg = isDark
+    ? "bg-[#000814] text-white"
+    : "bg-[#F8FAFC] text-[#001F3F]";
+
+  /* loading skeleton */
+  if (loading && !services.length && !invoices.length) {
     return (
-      <div className="p-10 text-center text-gray-400 text-lg">
-        Loading Dashboard...
+      <div className={`${PAGE} ${pageBg}`}>
+        <div className="mx-auto max-w-[1600px] space-y-5">
+          <div
+            className={`h-10 w-48 animate-pulse rounded-xl ${isDark ? "bg-white/5" : "bg-slate-200"}`}
+          />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className={`h-[86px] animate-pulse rounded-2xl ${isDark ? "bg-white/5" : "bg-slate-200"}`}
+              />
+            ))}
+          </div>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div
+              className={`h-72 animate-pulse rounded-2xl lg:col-span-2 ${isDark ? "bg-white/5" : "bg-slate-200"}`}
+            />
+            <div
+              className={`h-72 animate-pulse rounded-2xl ${isDark ? "bg-white/5" : "bg-slate-200"}`}
+            />
+          </div>
+        </div>
       </div>
     );
   }
 
+  const maxCount = Math.max(1, ...serviceCategories.map((c) => c.count));
+
   return (
-    <div
-      className={`min-h-screen ${
-        isDark
-          ? "bg-gray-900"
-          : "bg-gradient-to-br from-slate-100 via-blue-100 to-slate-100"
-      } p-6`}
-    >
-      {/* ================= HEADER ================= */}
-      <div className="mb-8 animate-fade-in">
-        <div className="flex items-center justify-between mb-2">
+    <div className={`${PAGE} transition-colors duration-500 ${pageBg}`}>
+      <div className="mx-auto max-w-[1600px] space-y-5 sm:space-y-6">
+        {/* ── HEADER ── */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-4xl py-5 font-bold bg-gradient-to-r from-blue-600 to-blue-700 bg-clip-text text-transparent">
-              Bike Garage Dashboard
+            <span
+              className={`mb-2 inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-[12px] font-black uppercase tracking-[0.2em] ${
+                isDark
+                  ? "border-white/10 bg-white/5 text-white"
+                  : "border-slate-200 bg-white text-[#001F3F]"
+              }`}
+            >
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-500" />
+              Live overview
+            </span>
+            <h1
+              className={`text-[16px] font-black uppercase tracking-tight ${t.heading}`}
+            >
+              Bike garage{" "}
+              <span className="font-light lowercase italic">dashboard.</span>
             </h1>
-            <p className={`${isDark ? "text-gray-400" : "text-gray-600"} mt-1`}>
-              Manage repairs, service & maintenance
+            <p
+              className={`text-[12px] font-medium sm:text-[14px] ${t.muted}`}
+            >
+              Repairs, service and maintenance at a glance.
             </p>
           </div>
 
-          <div className="flex gap-2">
-            {["today", "week", "month"].map((period) => (
-              <button
-                key={period}
-                onClick={() => setSelectedPeriod(period)}
-                className={`px-4 py-2 rounded-lg font-medium transition-all duration-300 ${
-                  selectedPeriod === period
-                    ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg scale-105"
-                    : isDark
-                    ? "bg-gray-800 text-gray-300 hover:bg-gray-700"
-                    : "bg-white text-gray-600 hover:bg-gray-100"
-                }`}
-              >
-                {period.charAt(0).toUpperCase() + period.slice(1)}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ================= STATS ================= */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <StatCard icon={Wrench} label="Total Repairs" value={totalRepairs} isDark={isDark} />
-        <StatCard icon={Clock} label="In Service" value={inService} isDark={isDark} />
-        <StatCard icon={CheckCircle} label="Completed" value={completed} isDark={isDark} />
-        <StatCard icon={IndianRupee} label="Revenue" value={`₹${revenue}`} isDark={isDark} />
-      </div>
-
-      {/* ================= ACTIVE REPAIRS + REMINDERS ================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        {/* Active Repairs */}
-        <div className={`lg:col-span-2 ${isDark ? "bg-gray-800" : "bg-white"} rounded-2xl shadow-lg p-6`}>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-800"}`}>
-              Active Repairs
-            </h2>
-            <span className={`px-3 py-1 ${isDark ? "bg-blue-900/30 text-blue-400" : "bg-blue-100 text-blue-700"} rounded-full text-sm font-semibold`}>
-              {activeRepairs.length} in progress
-            </span>
-          </div>
-
-          <div className="space-y-4">
-            {activeRepairs.map((repair) => (
-              <div
-                key={repair.id}
-                className={`p-4 rounded-xl ${
-                  isDark
-                    ? "bg-gray-700/50 border border-gray-600"
-                    : "bg-gradient-to-r from-blue-50 to-blue-100 border border-blue-200"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white">
-                      <Wrench className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className={`font-semibold ${isDark ? "text-white" : "text-gray-800"}`}>
-                        {repair.client?.ownerName}
-                      </p>
-                      <p className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                        {repair.client?.regNumber}
-                      </p>
-                    </div>
-                  </div>
-
-                  <span className={`px-2 py-1 rounded-full text-xs font-semibold ${getPriorityColor("medium")}`}>
-                    Pending
-                  </span>
-                </div>
-
-                <p className={`text-sm font-medium ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                  <Settings className="w-4 h-4 inline mr-1" />
-                  {repair.subService?.name}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Today's Reminders */}
-        <div className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-2xl shadow-lg p-6`}>
-          <h2 className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-800"} mb-6`}>
-            Today's Reminders
-          </h2>
-
-          <div className="space-y-3">
-            {todayReminders.length === 0 ? (
-              <p className="text-gray-400 text-sm">No reminders for today</p>
-            ) : (
-              todayReminders.map((r) => (
-                <div
-                  key={r.id}
-                  className={`p-3 rounded-lg ${
-                    isDark
-                      ? "bg-gray-700/50 border border-gray-600"
-                      : "bg-gradient-to-r from-slate-50 to-blue-50 border border-slate-200"
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              className={`flex h-9 items-center rounded-xl border-2 p-0.5 ${
+                isDark ? "border-white/10 bg-white/5" : "border-[#CBD5E1] bg-white"
+              }`}
+            >
+              {["today", "week", "month"].map((period) => (
+                <button
+                  key={period}
+                  type="button"
+                  onClick={() => setSelectedPeriod(period)}
+                  className={`h-full rounded-lg px-3 text-[12px] font-black uppercase tracking-wider transition ${
+                    selectedPeriod === period
+                      ? t.chipNavy
+                      : isDark
+                        ? "text-slate-400 hover:text-white"
+                        : "text-slate-500 hover:text-[#001F3F]"
                   }`}
                 >
-                  <p className={`font-semibold ${isDark ? "text-white" : "text-gray-800"}`}>
-                    {r.bike?.ownerName}
-                  </p>
-                  <p className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                    {r.message}
-                  </p>
-                  <p className="text-xs text-blue-600 font-medium">
-                    {r.remindTime}
-                  </p>
-                </div>
-              ))
-            )}
+                  {period}
+                </button>
+              ))}
+            </div>
+            <div
+              className={`hidden h-9 items-center gap-2 rounded-xl border-2 px-3 text-[12px] font-bold sm:flex ${
+                isDark
+                  ? "border-white/10 bg-white/5 text-slate-300"
+                  : "border-[#CBD5E1] bg-white text-[#001F3F]"
+              }`}
+            >
+              <FiCalendar size={14} />
+              {new Date().toLocaleDateString("en-IN", {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={loadDashboard}
+              disabled={loading}
+              title="Refresh"
+              aria-label="Refresh dashboard"
+              className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all active:scale-95 disabled:opacity-50 ${t.btnPrimary}`}
+            >
+              <FiRefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            </button>
           </div>
         </div>
-      </div>
 
-      {/* ================= SERVICE CATEGORIES ================= */}
-      <div className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-2xl shadow-lg p-6`}>
-        <h2 className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-800"} mb-6`}>
-          Service Categories
-        </h2>
+        {/* ── OVERVIEW ── */}
+        <section className="space-y-3">
+          <SectionTitle icon={FiGrid} title="Overview" isDark={isDark} />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard
+              title="Total repairs"
+              value={fmtNum(totalRepairs)}
+              icon={FiTool}
+              isDark={isDark}
+            />
+            <StatCard
+              title="In service"
+              value={fmtNum(inService)}
+              icon={FiClock}
+              tone="amber"
+              isDark={isDark}
+            />
+            <StatCard
+              title="Completed"
+              value={fmtNum(completed)}
+              icon={FiCheckCircle}
+              tone="green"
+              isDark={isDark}
+            />
+            <StatCard
+              title="Revenue"
+              value={Number(revenue).toLocaleString("en-IN", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+              icon={FiDollarSign}
+              currency
+              tone="green"
+              isDark={isDark}
+            />
+          </div>
+        </section>
 
-        <div className="space-y-5">
-          {serviceCategories.map((service) => {
-            const percent = Math.min(service.count * 8, 100);
-            return (
-              <div key={service.name}>
-                <div className="flex items-center justify-between mb-2">
-                  <p className={`font-semibold ${isDark ? "text-white" : "text-gray-800"}`}>
-                    {service.name}
-                  </p>
-                  <span className="text-sm font-medium text-green-600">
-                    ₹{service.revenue}
-                  </span>
-                </div>
+        {/* ── CHARTS ── */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <Panel
+            title="Revenue trend"
+            subtitle="Paid invoices, last 6 months"
+            icon={FiTrendingUp}
+            isDark={isDark}
+            className="lg:col-span-2"
+          >
+            <Suspense
+              fallback={
+                <ChartFallback isDark={isDark} h="h-[230px] sm:h-[290px]" />
+              }
+            >
+              <RevenueChart data={monthlyRevenue} isDark={isDark} />
+            </Suspense>
+          </Panel>
 
-                <div className="flex items-center justify-between text-sm mb-2 text-gray-500">
-                  <span>{service.count} repairs</span>
-                  <span>{percent}% capacity</span>
-                </div>
+          <Panel
+            title="Service status"
+            subtitle="All repairs by stage"
+            icon={FiPieChart}
+            isDark={isDark}
+          >
+            <Suspense fallback={<ChartFallback isDark={isDark} />}>
+              <ServiceStatusPieChart
+                data={statusDistribution}
+                isDark={isDark}
+              />
+            </Suspense>
+          </Panel>
+        </div>
 
-                <div className={`w-full h-2 ${isDark ? "bg-gray-700" : "bg-gray-200"} rounded-full`}>
+        {/* ── ACTIVE REPAIRS + REMINDERS ── */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <Panel
+            title="Active repairs"
+            subtitle={`${activeRepairs.length} in progress`}
+            icon={FiTool}
+            isDark={isDark}
+            className="lg:col-span-2"
+            bodyClass="p-2.5 sm:p-4"
+            footer={
+              <button
+                type="button"
+                onClick={() => navigate("/bike-services")}
+                className={`flex items-center justify-center gap-2 border-t py-3 text-[12px] font-black uppercase tracking-[0.2em] transition-colors ${
+                  isDark
+                    ? "border-white/5 text-white hover:bg-white/5"
+                    : "border-[#CBD5E1] text-[#001F3F] hover:bg-[#F8FAFC]"
+                }`}
+              >
+                View all services <FiChevronRight size={14} />
+              </button>
+            }
+          >
+            {activeRepairs.length === 0 ? (
+              <EmptyList
+                text="No active repairs right now."
+                isDark={isDark}
+                icon={FiTool}
+              />
+            ) : (
+              <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+                {activeRepairs.map((repair) => (
                   <div
-                    className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full"
-                    style={{ width: `${percent}%` }}
-                  />
-                </div>
+                    key={repair.id}
+                    className={`flex items-center gap-3 rounded-xl border p-2.5 transition-colors sm:p-3 ${
+                      isDark
+                        ? "border-white/5 bg-white/5 hover:bg-white/10"
+                        : "border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#CBD5E1]"
+                    }`}
+                  >
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[14px] font-black ${t.chipNavy}`}
+                    >
+                      {(repair.client?.ownerName || "?")
+                        .charAt(0)
+                        .toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className={`truncate text-[14px] font-bold ${t.heading}`}>
+                        {repair.client?.ownerName || "Customer"}
+                      </p>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-slate-400">
+                        {repair.client?.regNumber && (
+                          <Plate value={repair.client.regNumber} size="sm" />
+                        )}
+                        {repair.subService?.name && (
+                          <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                            <FiSettings size={12} className="shrink-0" />
+                            {repair.subService.name}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full border px-2 py-px text-[12px] font-bold ${getPriorityColor("medium")}`}
+                    >
+                      Pending
+                    </span>
+                  </div>
+                ))}
               </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
+            )}
+          </Panel>
 
-/* ===============================
-   STAT CARD
-=============================== */
-function StatCard({ icon: Icon, label, value, isDark }) {
-  return (
-    <div className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-2xl p-6 shadow-lg`}>
-      <div className="flex items-start justify-between mb-4">
-        <div className="p-3 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 text-white">
-          <Icon className="w-6 h-6" />
+          <Panel
+            title="Today's reminders"
+            subtitle={`${todayReminders.length} due today`}
+            icon={FiBell}
+            isDark={isDark}
+            bodyClass="p-2.5 sm:p-4"
+            footer={
+              <button
+                type="button"
+                onClick={() => navigate("/bike-reminders")}
+                className={`flex items-center justify-center gap-2 border-t py-3 text-[12px] font-black uppercase tracking-[0.2em] transition-colors ${
+                  isDark
+                    ? "border-white/5 text-white hover:bg-white/5"
+                    : "border-[#CBD5E1] text-[#001F3F] hover:bg-[#F8FAFC]"
+                }`}
+              >
+                View all reminders <FiChevronRight size={14} />
+              </button>
+            }
+          >
+            {todayReminders.length === 0 ? (
+              <EmptyList text="No reminders for today." isDark={isDark} />
+            ) : (
+              <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+                {todayReminders.map((r) => (
+                  <div
+                    key={r.id}
+                    className={`rounded-xl border p-2.5 sm:p-3 ${
+                      isDark
+                        ? "border-white/5 bg-white/5"
+                        : "border-[#E2E8F0] bg-[#F8FAFC]"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className={`truncate text-[14px] font-bold ${t.heading}`}>
+                        {r.bike?.ownerName || "Customer"}
+                      </p>
+                      {r.remindTime && (
+                        <span
+                          className={`shrink-0 rounded-lg border px-2 py-0.5 text-[12px] font-black ${
+                            isDark
+                              ? "border-white/10 bg-[#000814] text-white"
+                              : "border-[#CBD5E1] bg-white text-[#001F3F]"
+                          }`}
+                        >
+                          {r.remindTime}
+                        </span>
+                      )}
+                    </div>
+                    {r.message && (
+                      <p className={`mt-0.5 text-[12px] ${t.muted}`}>
+                        {r.message}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Panel>
         </div>
-        <span className="text-green-500 text-sm font-semibold flex items-center gap-1">
-          <TrendingUp className="w-4 h-4" />
-        </span>
-      </div>
 
-      <p className={`${isDark ? "text-gray-400" : "text-gray-600"} text-sm mb-1`}>
-        {label}
-      </p>
-      <p className={`text-3xl font-bold ${isDark ? "text-white" : "text-gray-800"}`}>
-        {value}
-      </p>
+        {/* ── SERVICE CATEGORIES ── */}
+        <Panel
+          title="Service categories"
+          subtitle="Repairs and revenue by category"
+          icon={FiLayers}
+          isDark={isDark}
+        >
+          {serviceCategories.length === 0 ? (
+            <EmptyList
+              text="No services recorded yet."
+              isDark={isDark}
+              icon={FiLayers}
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
+              {serviceCategories.map((service) => {
+                const percent = Math.round((service.count / maxCount) * 100);
+                return (
+                  <div key={service.name}>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <p className={`truncate text-[14px] font-bold ${t.heading}`}>
+                        {service.name}
+                      </p>
+                      <span className="shrink-0 text-[14px] font-black text-green-600">
+                        ₹{fmtNum(service.revenue)}
+                      </span>
+                    </div>
+                    <div
+                      className={`h-2 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-[#E2E8F0]"}`}
+                    >
+                      <div
+                        className={`h-full rounded-full ${isDark ? "bg-white" : "bg-[#001F3F]"}`}
+                        style={{ width: `${percent}%` }}
+                      />
+                    </div>
+                    <p className={`mt-1 text-[12px] font-semibold ${t.muted}`}>
+                      {service.count} repair{service.count === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Panel>
+      </div>
     </div>
   );
 }

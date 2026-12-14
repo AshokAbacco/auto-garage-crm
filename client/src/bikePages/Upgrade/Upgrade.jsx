@@ -1,30 +1,42 @@
-// client/src/components/UpgradePlans.jsx
+// client/src/bikePages/Upgrade/Upgrade.jsx
+// Bike CRM upgrade page – region pricing (Urban / Rural) with Premium & Customise,
+// same prices and backend plan keys as the public pricing page (buildPlans).
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  FiCheck,
+  FiArrowRight,
+  FiShield,
+  FiClock,
+  FiStar,
+  FiAward,
+  FiMapPin,
+  FiCalendar,
+} from "react-icons/fi";
 import { useTheme } from "../../contexts/ThemeContext";
 import PaymentModal from "../../payment/PaymentModal.jsx";
-import {
-  Zap,
-  Star,
-  Crown,
-  ArrowRight,
-  Check,
-  Sparkles,
-  Shield,
-  Clock,
-  TrendingUp,
-  X,
-} from "lucide-react";
+import { buildPlans, REGION_PRICING } from "../../payment/PricingPage.jsx";
+import { PAGE, PageHeading, PageLoader, tk, btnBase, fmtDate } from "../bikeUi";
+
+const REGIONS = [
+  { id: "urban", label: "Urban cities" },
+  { id: "rural", label: "Rural areas" },
+];
 
 export default function UpgradePlans() {
   const { isDark } = useTheme();
+  const t = tk(isDark);
   const navigate = useNavigate();
-  const [billingPeriod, setBillingPeriod] = useState("monthly");
+  const [region, setRegion] = useState("urban");
   const [showModal, setShowModal] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(null);
-  const [planType, setPlanType] = useState("car");
   const [currentPlan, setCurrentPlan] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  // Monthly pricing only (as per the bike garage price list)
+  const billingPeriod = "monthly";
+  const months = 1;
+  const planType = "bike";
 
   // Fetch current user's plan
   useEffect(() => {
@@ -43,15 +55,20 @@ export default function UpgradePlans() {
             ? "http://localhost:5001"
             : "https://auto-garage-crm-zrxc.onrender.com";
 
-        const response = await fetch(`${API}/api/payments/user-plan/${user.email}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
+        const response = await fetch(
+          `${API}/api/payments/user-plan/${user.email}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
           },
-        });
+        );
 
         const data = await response.json();
-        if (data.success && data.payment) {
-          setCurrentPlan(data.payment);
+        // the API returns the latest record as `currentPlan`
+        const latest = data.currentPlan || data.payment;
+        if (data.success && latest) {
+          setCurrentPlan(latest);
         }
       } catch (error) {
         console.error("Error fetching current plan:", error);
@@ -63,141 +80,17 @@ export default function UpgradePlans() {
     fetchCurrentPlan();
   }, []);
 
-  // Car Plans
-  const carPlans = [
-    {
-      id: "basic",
-      name: "Basic",
-      tagline: "For small garages",
-      numericPrice: 1000,
-      icon: Zap,
-      features: [
-        "Upload RC images (up to 10/day)",
-        "Basic OCR extraction",
-        "Save history locally",
-        "CSV/EXCEL, PDF export",
-        "Email support",
-      ],
-    },
-    {
-      id: "standard",
-      name: "Standard",
-      tagline: "Most popular choice",
-      numericPrice: 2000,
-      icon: Star,
-      badge: "POPULAR",
-      features: [
-        "Unlimited uploads",
-        "High-accuracy OCR",
-        "Priority support",
-        "Export CSV, PDF",
-        "SMS/WhatsApp Alerts",
-        "Team accounts (up to 3)",
-      ],
-    },
-    {
-      id: "premium",
-      name: "Premium",
-      tagline: "For growing businesses",
-      numericPrice: 3000,
-      icon: Crown,
-      badge: "BEST VALUE",
-      features: [
-        "Everything in Standard",
-        "Team accounts (up to 10)",
-        "Maintenance Alert SMS",
-        "Bulk processing",
-        "Dedicated manager",
-        "Auto Invoice",
-        "Staff Salary Management",
-        "Online Payment Options",
-      ],
-    },
-  ];
-
-  // Bike Plans
-  const bikePlans = [
-    {
-      id: "basic",
-      name: "Basic",
-      tagline: "For small garages",
-      numericPrice: 600,
-      icon: Zap,
-      features: [
-        "Upload RC images (up to 10/day)",
-        "Basic OCR extraction",
-        "Save history locally",
-        "CSV/EXCEL, PDF export",
-        "Email support",
-      ],
-    },
-    {
-      id: "standard",
-      name: "Standard",
-      tagline: "Most popular choice",
-      numericPrice: 1200,
-      icon: Star,
-      badge: "POPULAR",
-      features: [
-        "Unlimited uploads",
-        "High-accuracy OCR",
-        "Priority support",
-        "Export CSV, PDF",
-        "SMS/WhatsApp Alerts",
-        "Team accounts (up to 3)",
-      ],
-    },
-    {
-      id: "premium",
-      name: "Premium",
-      tagline: "For growing businesses",
-      numericPrice: 2000,
-      icon: Crown,
-      badge: "BEST VALUE",
-      features: [
-        "Everything in Standard",
-        "Team accounts (up to 10)",
-        "Maintenance Alert SMS",
-        "Bulk processing",
-        "Dedicated manager",
-        "Auto Invoice",
-        "Staff Salary Management",
-        "Online Payment Options",
-      ],
-    },
-  ];
-
-  // Washing Plans
-  const washingPlans = [
-    {
-      id: "standard",
-      name: "Standard",
-      tagline: "Most popular choice",
-      numericPrice: 500,
-      icon: Star,
-      badge: "POPULAR",
-      features: [
-        "Unlimited uploads",
-        "High-accuracy OCR",
-        "Priority support",
-        "Export CSV, PDF",
-        "SMS/WhatsApp Alerts",
-        "Team accounts (up to 3)",
-      ],
-    },
-  ];
-
-  // Get active plans based on selected type
-  let activePlans = bikePlans;
- 
+  // Premium & Customise for the selected region (Urban ₹500/₹700, Rural ₹350/₹500).
+  // Upgrades are paid straight away – no free trial on this page.
+  const activePlans = buildPlans(planType, region).map((p) => ({
+    ...p,
+    freeTrial: false,
+    tagline: "",
+    features: p.features.filter((f) => !/free/i.test(f) || /website/i.test(f)),
+  }));
+  const regionCfg = REGION_PRICING[region];
 
   const handlePlanSelect = (plan) => {
-    // Check if trying to select current plan
-    if (currentPlan && currentPlan.plan.toLowerCase() === plan.name.toLowerCase()) {
-      alert("You are already subscribed to this plan!");
-      return;
-    }
-
     setSelectedPlan(plan);
     setShowModal(true);
   };
@@ -210,398 +103,292 @@ export default function UpgradePlans() {
     window.location.reload();
   };
 
-  // Check if a plan is the current active plan
-  const isCurrentPlan = (plan) => {
-    return currentPlan && currentPlan.plan.toLowerCase() === plan.name.toLowerCase();
-  };
-
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      <div className={PAGE}>
+        <PageLoader isDark={isDark} text="Loading plans…" />
       </div>
     );
   }
   const user = JSON.parse(localStorage.getItem("user"));
+  const validUntil =
+    currentPlan?.expiryDate ||
+    currentPlan?.nextBillingDate ||
+    currentPlan?.trialEndDate;
 
   return (
-    <div
-      className={`min-h-screen transition-colors duration-300 ${
-        isDark
-          ? "bg-gradient-to-b from-gray-900 via-gray-800 to-gray-900 text-white"
-          : "bg-gradient-to-b from-white via-gray-50 to-white text-gray-900"
-      }`}
-    >
-      {/* Header Section */}
-      <section className="relative z-10 px-4 sm:px-6 py-12">
-        <div className="max-w-7xl mx-auto text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-blue-500/10 to-blue-600/10 border border-blue-500/20 backdrop-blur-sm">
-            <Sparkles className="w-4 h-4 text-blue-400" />
-            <span
-              className={`text-sm font-medium ${
-                isDark ? "text-blue-300" : "text-blue-700"
-              }`}
-            >
-              Upgrade your plan to unlock more features
-            </span>
-          </div>
+    <div className={PAGE}>
+      <div className="mx-auto max-w-5xl space-y-5 sm:space-y-6">
+        <PageHeading
+          isDark={isDark}
+          badge="Plans & pricing"
+          title="Upgrade"
+          accent="your plan."
+          subtitle="Simple monthly pricing for your bike garage. Pick your area and plan."
+        />
 
-          {/* Current Plan Badge */}
-          {currentPlan && (
-            <div
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full ${
-                isDark
-                  ? "bg-green-500/10 border border-green-500/20"
-                  : "bg-green-50 border border-green-200"
-              }`}
-            >
-              <Shield className="w-4 h-4 text-green-500" />
-              <span className="text-sm font-medium text-green-600">
-                Current Plan: {currentPlan.plan} ({currentPlan.status})
-              </span>
+        {/* Current plan */}
+        {currentPlan && (
+          <div
+            className={`flex flex-wrap items-center gap-3 rounded-2xl border-2 p-3 sm:p-4 ${t.card}`}
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-500/10 text-green-600">
+              <FiShield size={16} />
             </div>
-          )}
-
-          <div className="space-y-4">
-            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight">
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">
+                Current plan
+              </p>
+              <p className={`text-[14px] font-black capitalize ${t.heading}`}>
+                {String(currentPlan.plan || "—").toLowerCase()}
+                {currentPlan.isTrial ? " · free trial" : ""}
+              </p>
+            </div>
+            {currentPlan.status && (
+              <span className="rounded-full border border-green-500/30 bg-green-500/10 px-2.5 py-0.5 text-[12px] font-bold capitalize text-green-600">
+                {String(currentPlan.status).toLowerCase()}
+              </span>
+            )}
+            {validUntil && (
               <span
-                className={`block mb-2 ${
-                  isDark ? "text-white" : "text-gray-900"
-                }`}
+                className={`inline-flex items-center gap-1.5 text-[12px] font-semibold ${t.muted}`}
               >
-                Choose Your Perfect Plan
+                <FiCalendar size={12} /> Valid until {fmtDate(validUntil)}
               </span>
-              <span className="block bg-gradient-to-r from-blue-400 via-blue-500 to-blue-600 bg-clip-text text-transparent py-3">
-                Scale as you grow
-              </span>
-            </h1>
-
-            <p
-              className={`text-lg max-w-2xl mx-auto ${
-                isDark ? "text-gray-400" : "text-gray-600"
-              }`}
-            >
-              Flexible pricing that adapts to your business needs
-            </p>
+            )}
           </div>
+        )}
 
-          {/* Billing Period Toggle */}
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
-            {/* Monthly */}
-            <span
-              className={`text-sm font-medium transition ${
-                billingPeriod === "monthly"
-                  ? isDark
-                    ? "text-white"
-                    : "text-gray-900"
-                  : isDark
-                  ? "text-gray-400"
-                  : "text-gray-500"
-              }`}
-            >
-              Monthly
-            </span>
-
-            {/* Toggle */}
-            <button
-              onClick={() =>
-                setBillingPeriod(billingPeriod === "monthly" ? "yearly" : "monthly")
-              }
-              className={`relative w-16 h-8 rounded-full transition-colors duration-300
-                ${
-                  billingPeriod === "yearly"
-                    ? "bg-gradient-to-r from-violet-500 to-fuchsia-500"
-                    : isDark
-                    ? "bg-gray-700"
-                    : "bg-gray-300"
-                }
-              `}
-            >
-              <div
-                className={`absolute top-1 left-1 w-6 h-6 rounded-full transition-transform duration-300
-                  ${
-                    billingPeriod === "yearly"
-                      ? "translate-x-8 bg-white"
-                      : isDark
-                      ? "bg-white"
-                      : "bg-gray-900"
-                  }
-                `}
-              />
-            </button>
-
-            {/* Yearly */}
-            <span
-              className={`text-sm font-medium transition ${
-                billingPeriod === "yearly"
-                  ? isDark
-                    ? "text-white"
-                    : "text-gray-900"
-                  : isDark
-                  ? "text-gray-400"
-                  : "text-gray-500"
-              }`}
-            >
-              Yearly
-            </span>
-
-            {/* Save Badge */}
-            <span className="px-3 py-1 rounded-full bg-green-500 text-white text-xs font-bold shadow-sm">
-              Save 10%
-            </span>
-          </div>
-
-          {/* Plan Type Selector */}
-          <div className="flex justify-center gap-4 mt-6">
-            
-            <button
-              onClick={() => setPlanType("bike")}
-              className={`px-6 py-3 rounded-xl font-semibold transition-all ${
-                planType === "bike"
-                  ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg"
-                  : isDark
-                  ? "bg-gray-800 text-gray-300 border border-gray-700"
-                  : "bg-gray-200 text-gray-700"
-              }`}
-            >
-              Bike Plans
-            </button>
-           
-          </div>
-        </div>
-      </section>
-
-      {/* Pricing Cards */}
-      <section className="relative z-10 px-4 sm:px-6 pb-20 pt-12">
-        <div
-          className={`max-w-7xl mx-auto gap-8 ${
-            activePlans.length === 1
-              ? "flex justify-center"
-              : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
-          }`}
-        >
-          {activePlans.map((plan) => {
-            const Icon = plan.icon;
-            const isPopular = plan.badge === "POPULAR";
-            const isCurrent = isCurrentPlan(plan);
-            const yearlyDiscount = 0.1;
-            const finalPrice =
-              billingPeriod === "yearly"
-                ? Math.round(plan.numericPrice * 12 * (1 - yearlyDiscount))
-                : plan.numericPrice;
-            const monthlyEquivalent =
-              billingPeriod === "yearly"
-                ? Math.round(finalPrice / 12)
-                : plan.numericPrice;
-
-            return (
-              <div
-                key={plan.id}
-                className={`relative ${
-                  isPopular ? "lg:scale-105 lg:-mt-4" : ""
-                } ${activePlans.length === 1 ? "w-full max-w-[400px]" : ""}`}
-              >
-                {/* Popular/Current Badge */}
-                {(plan.badge || isCurrent) && (
-                  <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-10">
-                    <div
-                      className={`px-4 py-1.5 rounded-full text-white text-xs font-bold shadow-lg flex items-center gap-1.5 ${
-                        isCurrent
-                          ? "bg-gradient-to-r from-green-500 to-emerald-500"
-                          : "bg-gradient-to-r from-blue-500 to-blue-600"
-                      }`}
-                    >
-                      {isCurrent ? (
-                        <>
-                          <Check className="w-3 h-3" />
-                          CURRENT PLAN
-                        </>
-                      ) : (
-                        <>
-                          <Star className="w-3 h-3 fill-current" />
-                          {plan.badge}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                <div
-                  className={`h-full rounded-3xl p-8 transition-all duration-300 hover:scale-[1.02] ${
-                    isCurrent
-                      ? "bg-gradient-to-br from-green-500/20 to-emerald-500/20 border-2 border-green-500/50"
-                      : isPopular
-                      ? "bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-2xl shadow-blue-500/25 border-2 border-blue-400/50"
-                      : isDark
-                      ? "bg-gray-800/50 backdrop-blur-xl border-2 border-gray-700/50 hover:border-blue-500/50"
-                      : "bg-white border-2 border-gray-200 hover:border-blue-500/50 shadow-xl"
+        {/* Region selector */}
+        <div className="flex flex-col items-center gap-2">
+          <div
+            className={`flex w-full gap-1 rounded-xl border-2 p-1 sm:w-auto ${isDark ? "border-white/10 bg-[#000814]/40" : "border-[#CBD5E1] bg-white"}`}
+          >
+            {REGIONS.map((r) => {
+              const on = region === r.id;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setRegion(r.id)}
+                  className={`flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg px-5 text-[12px] font-black uppercase tracking-wider transition sm:flex-none ${
+                    on
+                      ? t.chipNavy
+                      : `${t.muted} ${isDark ? "hover:text-white" : "hover:text-[#001F3F]"}`
                   }`}
                 >
-                  {/* Icon */}
-                  <div
-                    className={`inline-flex p-3 rounded-2xl mb-6 ${
-                      isPopular
-                        ? "bg-white/20 backdrop-blur-sm"
-                        : "bg-gradient-to-br from-blue-500/10 to-blue-600/10"
+                  <FiMapPin size={12} />
+                  {r.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className={`text-[12px] font-semibold ${t.muted}`}>
+            Monthly billing · prices for {regionCfg.label.toLowerCase()}
+          </p>
+        </div>
+
+        {/* Pricing Cards */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {activePlans.map((plan) => {
+            const featured = plan.id === "premium";
+            const Icon = plan.id === "premium" ? FiStar : FiAward;
+            return (
+              <div
+                key={`${region}-${plan.id}`}
+                className={`relative flex flex-col rounded-2xl border-2 p-5 transition-all duration-300 hover:-translate-y-0.5 sm:p-6 ${
+                  featured
+                    ? isDark
+                      ? "border-white/40 bg-[#001F3F] shadow-2xl shadow-black/30"
+                      : "border-[#001F3F] bg-white shadow-xl"
+                    : `${t.card} ${isDark ? "" : "hover:border-[#001F3F]"}`
+                }`}
+              >
+                {plan.badge && (
+                  <span
+                    className={`absolute -top-3 left-5 rounded-full px-3 py-1 text-[12px] font-black uppercase tracking-[0.15em] shadow-lg ${
+                      featured ? t.chipNavy : "bg-green-600 text-white"
                     }`}
                   >
-                    <Icon
-                      className={`w-7 h-7 ${
-                        isPopular ? "text-white" : "text-blue-500"
-                      }`}
-                    />
-                  </div>
+                    {plan.badge === "POPULAR" ? "Most popular" : "Best value"}
+                  </span>
+                )}
 
-                  {/* Plan Name */}
-                  <div className="mb-6">
-                    <h3 className="text-2xl font-bold mb-2">{plan.name}</h3>
+                {/* Header */}
+                <div className="flex items-start justify-between gap-3">
+                  <div>
                     <p
-                      className={`text-sm ${
-                        isPopular
-                          ? "text-white/80"
-                          : isDark
-                          ? "text-gray-400"
-                          : "text-gray-600"
-                      }`}
+                      className={`text-[16px] font-black uppercase tracking-tight ${t.heading}`}
                     >
-                      {plan.tagline}
+                      {plan.id === "premium" ? "Premium" : "Customise"}
+                    </p>
+                    <p className={`mt-0.5 text-[12px] font-semibold ${t.muted}`}>
+                      {plan.id === "premium"
+                        ? "Everything your garage needs"
+                        : "Premium + your own website & branding"}
                     </p>
                   </div>
-
-                  {/* Price */}
-                  <div className="mb-8">
-                    <div className="flex items-baseline gap-2 mb-1">
-                      <span className="text-5xl font-bold">
-                        ₹{monthlyEquivalent}
-                      </span>
-                      <span
-                        className={`text-lg ${
-                          isPopular
-                            ? "text-white/70"
-                            : isDark
-                            ? "text-gray-400"
-                            : "text-gray-600"
-                        }`}
-                      >
-                        /mo
-                      </span>
-                    </div>
-                    {billingPeriod === "yearly" && (
-                      <p
-                        className={`text-sm ${
-                          isPopular
-                            ? "text-white/70"
-                            : isDark
-                            ? "text-gray-400"
-                            : "text-gray-600"
-                        }`}
-                      >
-                        ₹{finalPrice} billed annually
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Features */}
-                  <ul className="space-y-4 mb-8">
-                    {plan.features.map((feature, idx) => (
-                      <li key={idx} className="flex items-start gap-3">
-                        <div
-                          className={`flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center ${
-                            isPopular ? "bg-white/20" : "bg-green-500/10"
-                          }`}
-                        >
-                          <Check
-                            className={`w-3 h-3 ${
-                              isPopular ? "text-white" : "text-green-500"
-                            }`}
-                          />
-                        </div>
-                        <span className="text-sm">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {/* CTA Button */}
-                  <button
-                    onClick={() => handlePlanSelect(plan)}
-                    disabled={isCurrent}
-                    className={`w-full py-4 rounded-xl font-semibold transition-all flex items-center justify-center gap-2 ${
-                      isCurrent
-                        ? "bg-gray-500 text-white cursor-not-allowed opacity-60"
-                        : isPopular
-                        ? "bg-white text-violet-600 hover:bg-gray-50 shadow-lg"
-                        : "bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:shadow-lg hover:shadow-blue-500/25"
-                    }`}
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${t.chipNavy}`}
                   >
-                    <span>{isCurrent ? "Current Plan" : "Upgrade Now"}</span>
-                    {!isCurrent && <ArrowRight className="w-5 h-5" />}
-                  </button>
+                    <Icon size={16} />
+                  </div>
+                </div>
+
+                {/* Price */}
+                <div className={`mt-5 rounded-xl border-2 p-4 ${t.inner}`}>
+                  <div className="flex items-baseline gap-1">
+                    <span className={`text-[32px] font-black leading-none ${t.heading}`}>
+                      ₹{plan.numericPrice.toLocaleString("en-IN")}
+                    </span>
+                    <span className={`text-[14px] font-bold ${t.muted}`}>
+                      /month
+                    </span>
+                  </div>
+                  <p className={`mt-2 text-[12px] font-semibold ${t.muted}`}>
+                    Billed monthly · pay now, starts immediately
+                  </p>
+                </div>
+
+                {/* Features */}
+                <ul className="mt-5 flex-1 space-y-2.5">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2.5">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-green-500/10 text-green-600">
+                        <FiCheck size={12} />
+                      </span>
+                      <span className={`text-[14px] font-medium ${t.body}`}>
+                        {feature}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+
+                {/* CTA Button */}
+                <button
+                  type="button"
+                  onClick={() => handlePlanSelect(plan)}
+                  className={`${btnBase} mt-6 h-12 w-full ${
+                    featured
+                      ? `${t.btnPrimary} shadow-xl`
+                      : `border-2 ${t.btnGhost}`
+                  }`}
+                >
+                  Choose {plan.id === "premium" ? "Premium" : "Customise"}
+                  <FiArrowRight size={14} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Price summary (both areas) */}
+        <div className={`overflow-hidden rounded-2xl border-2 ${t.card}`}>
+          <div
+            className={`border-b-2 px-4 py-3 sm:px-5 ${t.cardHead}`}
+          >
+            <h2
+              className={`text-[14px] font-black uppercase tracking-tight ${t.heading}`}
+            >
+              Bike garage price list
+            </h2>
+            <p className={`text-[12px] font-medium ${t.muted}`}>
+              Monthly prices by area
+            </p>
+          </div>
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className={`border-b-2 ${t.line}`}>
+                {["Area", "Premium", "Customise"].map((h, i) => (
+                  <th
+                    key={h}
+                    className={`px-4 py-3 text-[12px] font-black uppercase tracking-[0.15em] text-slate-400 sm:px-5 ${i ? "text-right" : ""}`}
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {REGIONS.map((r) => {
+                const p = REGION_PRICING[r.id].prices.bike;
+                const on = region === r.id;
+                return (
+                  <tr
+                    key={r.id}
+                    onClick={() => setRegion(r.id)}
+                    className={`cursor-pointer border-b transition-colors last:border-0 ${
+                      isDark ? "border-white/5" : "border-[#E2E8F0]"
+                    } ${on ? (isDark ? "bg-white/5" : "bg-[#F8FAFC]") : ""}`}
+                  >
+                    <td className={`px-4 py-3 text-[14px] font-bold sm:px-5 ${t.heading}`}>
+                      <span className="inline-flex items-center gap-2">
+                        <span
+                          className={`h-2 w-2 rounded-full ${on ? "bg-green-500" : isDark ? "bg-white/20" : "bg-slate-300"}`}
+                        />
+                        {REGION_PRICING[r.id].label}
+                      </span>
+                    </td>
+                    <td className={`px-4 py-3 text-right text-[14px] font-black sm:px-5 ${t.heading}`}>
+                      ₹{p.premium}
+                      <span className={`font-semibold ${t.muted}`}>/mo</span>
+                    </td>
+                    <td className={`px-4 py-3 text-right text-[14px] font-black sm:px-5 ${t.heading}`}>
+                      ₹{p.customise}
+                      <span className={`font-semibold ${t.muted}`}>/mo</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Trust Indicators */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[
+            { icon: FiShield, label: "Secure payment", desc: "Bank-level encryption" },
+            { icon: FiClock, label: "Instant access", desc: "Start immediately" },
+            { icon: FiStar, label: "24/7 support", desc: "Always here to help" },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.label}
+                className={`flex items-center gap-3 rounded-2xl border-2 p-3 sm:p-4 ${t.card}`}
+              >
+                <div
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${t.chipNavy}`}
+                >
+                  <Icon size={16} />
+                </div>
+                <div className="min-w-0">
+                  <p className={`text-[14px] font-black ${t.heading}`}>
+                    {item.label}
+                  </p>
+                  <p className={`text-[12px] font-medium ${t.muted}`}>
+                    {item.desc}
+                  </p>
                 </div>
               </div>
             );
           })}
         </div>
-      </section>
-
-      {/* Trust Indicators */}
-      <section
-        className={`relative z-10 px-4 sm:px-6 py-12 ${
-          isDark ? "bg-gray-900/50" : "bg-gray-50"
-        }`}
-      >
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-8">
-            {[
-              { icon: Shield, label: "Secure Payment", desc: "Bank-level encryption" },
-              { icon: Clock, label: "Instant Access", desc: "Start immediately" },
-              { icon: Star, label: "24/7 Support", desc: "Always here to help" },
-            ].map((item, index) => {
-              const Icon = item.icon;
-              return (
-                <div key={index} className="text-center space-y-3">
-                  <div
-                    className={`inline-flex p-4 rounded-2xl ${
-                      isDark ? "bg-blue-500/10" : "bg-blue-50"
-                    }`}
-                  >
-                    <Icon className="w-8 h-8 text-blue-500" />
-                  </div>
-                  <div>
-                    <p
-                      className={`font-semibold mb-1 ${
-                        isDark ? "text-white" : "text-gray-900"
-                      }`}
-                    >
-                      {item.label}
-                    </p>
-                    <p
-                      className={`text-sm ${
-                        isDark ? "text-gray-400" : "text-gray-600"
-                      }`}
-                    >
-                      {item.desc}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      </div>
 
       {/* Payment Modal */}
       <PaymentModal
         show={showModal}
         plan={selectedPlan}
         billingPeriod={billingPeriod}
+        months={months}
         isDark={isDark}
         planType={planType}
         onClose={() => setShowModal(false)}
         onComplete={handlePaymentComplete}
-        userData={user}            // <-- added
-        isUpgradePage={true}       // <-- added flag
+        userData={user}
+        isUpgradePage={true}
       />
-
     </div>
   );
 }

@@ -5,19 +5,29 @@ import {
   FiTrash2,
   FiPlus,
   FiEdit,
-  FiSearch,
   FiFileText,
   FiCheckCircle,
   FiClock,
-  FiTrendingUp,
-  FiAlertCircle,
   FiRefreshCw,
   FiDollarSign,
+  FiCalendar,
 } from "react-icons/fi";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Toaster, toast } from "react-hot-toast";
-import { IndianRupee } from "lucide-react";
 import api from "../../utils/axiosInstance";
+import {
+  PAGE,
+  PageHeading,
+  Plate,
+  EmptyState,
+  SearchBox,
+  ConfirmDialog,
+  tk,
+  btnBase,
+  statusClass,
+  fmtDate,
+  fmtMoney,
+} from "../bikeUi";
 
 export default function BillingList() {
   const { isDark } = useTheme();
@@ -25,6 +35,7 @@ export default function BillingList() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const [toDelete, setToDelete] = useState(null);
 
   // LOAD BIKE INVOICES
   useEffect(() => {
@@ -55,9 +66,8 @@ export default function BillingList() {
   }, [query, invoices]);
 
   // DELETE
+  // asked through the ConfirmDialog below (same delete call as before)
   const handleDelete = async (id) => {
-    if (!confirm("Are you sure you want to delete this invoice?")) return;
-    
     try {
       await api.delete(`/api/bike-invoices/${id}`);
       setInvoices(prev => prev.filter(i => i.id !== id));
@@ -95,379 +105,388 @@ export default function BillingList() {
     };
   }, [invoices]);
 
+  const t = tk(isDark);
+  const iconBtn = `flex h-8 w-8 items-center justify-center rounded-lg border-2 transition ${t.btnGhost}`;
+  const money = (v) => fmtMoney(v);
+
+  const newBtn = (
+    <Link
+      to="/bill/new"
+      className={`${btnBase} h-10 px-4 ${t.btnPrimary} shadow-lg`}
+    >
+      <FiPlus size={14} /> New invoice
+    </Link>
+  );
+
+  const actions = (inv) => (
+    <div className="flex justify-end gap-1.5">
+      <button
+        type="button"
+        onClick={() => navigate(`/bill/${inv.id}`)}
+        className={iconBtn}
+        title="View invoice"
+      >
+        <FiEye size={14} />
+      </button>
+      <button
+        type="button"
+        onClick={() => navigate(`/bill/${inv.id}/edit`)}
+        className={iconBtn}
+        title="Edit invoice"
+      >
+        <FiEdit size={14} />
+      </button>
+      <button
+        type="button"
+        onClick={() => setToDelete(inv)}
+        className="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-red-500/30 text-red-500 hover:bg-red-500/10"
+        title="Delete invoice"
+      >
+        <FiTrash2 size={14} />
+      </button>
+    </div>
+  );
+
   return (
-    <div className={`min-h-screen p-6 transition-colors duration-300 ${
-      isDark ? "bg-gray-900" : "bg-gradient-to-br from-gray-50 to-gray-100"
-    }`}>
-      <Toaster position="top-right" />
+    <div className={PAGE}>
+      <Toaster
+        position="top-right"
+        toastOptions={{ style: { fontSize: 14 } }}
+      />
 
-      {/* Header Section */}
-      <div className="mb-8 animate-fade-in">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <h1 className={`text-4xl font-bold mb-2 bg-gradient-to-r from-blue-500 to-blue-600 bg-clip-text text-transparent`}>
-              Billing Management
-            </h1>
-            <p className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-              Track and manage all invoices and payments
-            </p>
-          </div>
+      <div className="mx-auto max-w-[1600px] space-y-4 sm:space-y-5">
+        <PageHeading
+          isDark={isDark}
+          badge="Billing ledger"
+          title="Invoices"
+          accent="& payments."
+          subtitle="Track and manage all invoices and payments."
+          right={
+            <>
+              <button
+                type="button"
+                onClick={fetchInvoices}
+                title="Refresh"
+                aria-label="Refresh invoices"
+                className={`${btnBase} h-10 w-10 border-2 ${t.btnGhost}`}
+              >
+                <FiRefreshCw
+                  size={14}
+                  className={loading ? "animate-spin" : ""}
+                />
+              </button>
+              {newBtn}
+            </>
+          }
+        />
 
-          <Link
-            to="/bill/new"
-            className="group flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 font-medium"
-          >
-            <FiPlus size={20} className="group-hover:rotate-90 transition-transform duration-300" />
-            New Invoice
-          </Link>
-        </div>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 animate-slide-down">
-        {/* Total Invoices */}
-        <div className={`group rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 p-6 border-2 ${
-          isDark
-            ? "bg-gray-800 border-gray-700 hover:border-blue-500/50"
-            : "bg-white border-gray-100 hover:border-blue-500/30"
-        }`}>
-          <div className="flex items-center justify-between mb-4">
-            <div className={`p-3 rounded-xl ${
-              isDark ? "bg-blue-500/20" : "bg-blue-50"
-            }`}>
-              <FiFileText size={24} className="text-blue-500" />
-            </div>
-            <FiTrendingUp size={20} className={`${isDark ? "text-gray-500" : "text-gray-400"} group-hover:text-blue-500 transition-colors`} />
-          </div>
-          <p className={`text-sm mb-1 ${isDark ? "text-gray-400" : "text-gray-500"}`}>
-            Total Invoices
-          </p>
-          <h2 className={`text-3xl font-bold ${isDark ? "text-white" : "text-gray-900"}`}>
-            {stats.totalInvoices}
-          </h2>
-        </div>
-
-        {/* Pending Payments */}
-        <div className={`group rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 p-6 border-2 ${
-          isDark
-            ? "bg-gray-800 border-gray-700 hover:border-orange-600/50"
-            : "bg-white border-gray-100 hover:border-orange-600/30"
-        }`}>
-          <div className="flex items-center justify-between mb-4">
-            <div className={`p-3 rounded-xl ${
-              isDark ? "bg-orange-500/20" : "bg-orange-50"
-            }`}>
-              <FiClock size={24} className="text-orange-600" />
-            </div>
-            <FiAlertCircle size={20} className={`${isDark ? "text-gray-500" : "text-gray-400"} group-hover:text-orange-600 transition-colors`} />
-          </div>
-          <p className={`text-sm mb-1 ${isDark ? "text-gray-400" : "text-gray-500"}`}>
-            Pending Amount
-          </p>
-          <h2 className="text-2xl font-bold text-orange-600">
-            ₹{stats.totalPending}
-          </h2>
-        </div>
-
-        {/* Paid Revenue */}
-        <div className={`group rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 p-6 border-2 ${
-          isDark
-            ? "bg-gray-800 border-gray-700 hover:border-green-500/50"
-            : "bg-white border-gray-100 hover:border-green-500/30"
-        }`}>
-          <div className="flex items-center justify-between mb-4">
-            <div className={`p-3 rounded-xl ${
-              isDark ? "bg-green-500/20" : "bg-green-50"
-            }`}>
-              <FiCheckCircle size={24} className="text-green-500" />
-            </div>
-            <FiCheckCircle size={20} className={`${isDark ? "text-gray-500" : "text-gray-400"} group-hover:text-green-500 transition-colors`} />
-          </div>
-          <p className={`text-sm mb-1 ${isDark ? "text-gray-400" : "text-gray-500"}`}>
-            Total Revenue
-          </p>
-          <h2 className="text-2xl font-bold text-green-500">
-            ₹{stats.totalRevenue}
-          </h2>
-        </div>
-
-        {/* Total Advance */}
-        <div className={`group rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 p-6 border-2 ${
-          isDark
-            ? "bg-gradient-to-br from-purple-900/50 to-indigo-900/50 border-purple-700/50 hover:border-purple-500/50"
-            : "bg-gradient-to-br from-purple-50 to-indigo-50 border-purple-100 hover:border-purple-500/30"
-        }`}>
-          <div className="flex items-center justify-between mb-4">
-            <div className={`p-3 rounded-xl ${
-              isDark ? "bg-purple-500/30" : "bg-purple-100"
-            }`}>
-              <FiDollarSign size={24} className="text-purple-600" />
-            </div>
-            <FiTrendingUp size={20} className={`${isDark ? "text-purple-400" : "text-purple-500"} group-hover:scale-110 transition-transform`} />
-          </div>
-          <p className={`text-sm mb-1 ${isDark ? "text-gray-300" : "text-gray-600"}`}>
-            Total Advance
-          </p>
-          <h2 className="text-2xl font-bold text-purple-600">
-            ₹{stats.totalAdvance}
-          </h2>
-        </div>
-      </div>
-
-      {/* Search Bar */}
-      <div className="mb-8 animate-slide-down" style={{ animationDelay: "100ms" }}>
-        <div className="relative max-w-2xl">
-          <FiSearch className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${
-            isDark ? "text-gray-400" : "text-gray-500"
-          }`} size={20} />
-          <input
-            type="text"
-            placeholder="Search by invoice number, owner, registration, or category..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className={`w-full pl-12 pr-4 py-4 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-              isDark
-                ? "bg-gray-800 border-gray-700 text-white placeholder-gray-400"
-                : "bg-white border-gray-200 text-gray-900 placeholder-gray-400 shadow-sm"
-            }`}
+        {/* stats */}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat
+            isDark={isDark}
+            icon={FiFileText}
+            label={`Invoices · ${stats.paidInvoices} paid`}
+            value={stats.totalInvoices}
+          />
+          <Stat
+            isDark={isDark}
+            icon={FiClock}
+            label={`Pending · ${stats.pendingInvoices}`}
+            value={money(stats.totalPending)}
+            tone="amber"
+          />
+          <Stat
+            isDark={isDark}
+            icon={FiCheckCircle}
+            label="Total revenue"
+            value={money(stats.totalRevenue)}
+            tone="green"
+          />
+          <Stat
+            isDark={isDark}
+            icon={FiDollarSign}
+            label="Total advance"
+            value={money(stats.totalAdvance)}
           />
         </div>
-      </div>
 
-      {/* Loading State */}
-      {loading && (
-        <div className="flex items-center justify-center py-20">
-          <div className="flex flex-col items-center gap-4">
-            <FiRefreshCw className="animate-spin text-blue-500" size={40} />
-            <p className={`text-lg ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-              Loading invoices...
+        {/* search */}
+        <div className={`rounded-2xl border-2 p-3 sm:p-4 ${t.card}`}>
+          <SearchBox
+            isDark={isDark}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onClear={() => setQuery("")}
+            placeholder="Search by invoice number, owner, registration or category…"
+          />
+          {query && (
+            <p className={`mt-3 text-[12px] font-semibold ${t.muted}`}>
+              {filtered.length} of {invoices.length} invoices match
             </p>
-          </div>
-        </div>
-      )}
-
-      {/* Invoices List */}
-      {!loading && (
-        <div className="space-y-4 animate-fade-in">
-          {filtered.length === 0 ? (
-            <div className={`flex flex-col items-center justify-center py-20 rounded-2xl border-2 border-dashed ${
-              isDark ? "border-gray-700 bg-gray-800/50" : "border-gray-300 bg-white"
-            }`}>
-              <FiFileText size={64} className={isDark ? "text-gray-600" : "text-gray-400"} />
-              <p className={`mt-4 text-lg font-medium ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                {query ? "No invoices found" : "No invoices yet"}
-              </p>
-              <p className={`mt-2 text-sm ${isDark ? "text-gray-500" : "text-gray-500"}`}>
-                {query ? "Try adjusting your search" : "Create your first invoice to get started"}
-              </p>
-            </div>
-          ) : (
-            filtered.map((invoice, index) => (
-              <InvoiceCard
-                key={invoice.id}
-                invoice={invoice}
-                isDark={isDark}
-                index={index}
-                onView={() => navigate(`/bill/${invoice.id}`)}
-                onEdit={() => navigate(`/bill/${invoice.id}/edit`)}
-                onDelete={() => handleDelete(invoice.id)}
-              />
-            ))
           )}
         </div>
-      )}
 
-      {/* Custom Styles */}
-      <style jsx>{`
-        @keyframes fade-in {
-          from {
-            opacity: 0;
-            transform: translateY(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
+        {/* list */}
+        <div className={`overflow-hidden rounded-2xl border-2 ${t.card}`}>
+          {loading ? (
+            <div className="space-y-2 p-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div
+                  key={i}
+                  className={`h-16 animate-pulse rounded-xl ${isDark ? "bg-white/5" : "bg-slate-100"}`}
+                />
+              ))}
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="p-3">
+              <EmptyState
+                isDark={isDark}
+                icon={FiFileText}
+                title={query ? "No invoices found" : "No invoices yet"}
+                text={
+                  query
+                    ? "Try adjusting your search."
+                    : "Create your first invoice to get started."
+                }
+                action={!query && newBtn}
+              />
+            </div>
+          ) : (
+            <>
+              {/* desktop table */}
+              <div className="hidden overflow-x-auto lg:block">
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr
+                      className={`border-b-2 ${t.line} ${isDark ? "bg-white/5" : "bg-[#F8FAFC]"}`}
+                    >
+                      {[
+                        "Invoice",
+                        "Customer / bike",
+                        "Service",
+                        "Date",
+                        "Amount",
+                        "Status",
+                        "",
+                      ].map((h, i) => (
+                        <th
+                          key={i}
+                          className={`whitespace-nowrap px-4 py-3 text-[12px] font-black uppercase tracking-[0.15em] text-slate-400 ${
+                            i === 4
+                              ? "text-right"
+                              : i === 5
+                                ? "text-center"
+                                : ""
+                          }`}
+                        >
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((inv) => (
+                      <tr
+                        key={inv.id}
+                        onClick={() => navigate(`/bill/${inv.id}`)}
+                        className={`cursor-pointer border-b transition-colors last:border-0 ${
+                          isDark
+                            ? "border-white/5 hover:bg-white/5"
+                            : "border-[#E2E8F0] hover:bg-[#F8FAFC]"
+                        }`}
+                      >
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${t.chipNavy}`}
+                            >
+                              <FiFileText size={14} />
+                            </div>
+                            <p
+                              className={`font-mono text-[14px] font-bold ${t.heading}`}
+                            >
+                              #{inv.invoiceNumber}
+                            </p>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <p
+                            className={`text-[14px] font-semibold ${t.heading}`}
+                          >
+                            {inv.bike?.ownerName || "—"}
+                          </p>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                            <Plate value={inv.bike?.regNumber} size="sm" />
+                            {inv.vehicle && (
+                              <span className={`text-[12px] ${t.muted}`}>
+                                {inv.vehicle}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="max-w-[220px] px-4 py-3">
+                          <p className={`truncate text-[14px] ${t.body}`}>
+                            {inv.serviceCategory || "—"}
+                          </p>
+                          {inv.serviceSubCategory && (
+                            <p className={`truncate text-[12px] ${t.muted}`}>
+                              {inv.serviceSubCategory}
+                            </p>
+                          )}
+                        </td>
+                        <td
+                          className={`whitespace-nowrap px-4 py-3 text-[14px] ${t.body}`}
+                        >
+                          {fmtDate(inv.createdAt)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          <p className={`text-[14px] font-black ${t.heading}`}>
+                            {money(inv.grandTotal)}
+                          </p>
+                          <PayNote inv={inv} />
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          <span
+                            className={`inline-block rounded-full border px-2.5 py-0.5 text-[12px] font-bold ${statusClass(inv.status)}`}
+                          >
+                            {inv.status || "Pending"}
+                          </span>
+                        </td>
+                        <td
+                          className="px-4 py-3"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {actions(inv)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
-        @keyframes slide-down {
-          from {
-            opacity: 0;
-            transform: translateY(-20px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
+              {/* phone / tablet cards */}
+              <div className="grid grid-cols-1 gap-2 p-2 sm:grid-cols-2 sm:p-3 lg:hidden">
+                {filtered.map((inv) => (
+                  <div
+                    key={inv.id}
+                    className={`rounded-xl border-2 p-3 ${t.inner}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/bill/${inv.id}`)}
+                      className="block w-full text-left"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p
+                            className={`truncate font-mono text-[14px] font-black ${t.heading}`}
+                          >
+                            #{inv.invoiceNumber}
+                          </p>
+                          <p
+                            className={`truncate text-[12px] font-semibold ${t.muted}`}
+                          >
+                            {inv.bike?.ownerName || "—"}
+                            {inv.serviceCategory
+                              ? ` · ${inv.serviceCategory}`
+                              : ""}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full border px-2 py-px text-[12px] font-bold ${statusClass(inv.status)}`}
+                        >
+                          {inv.status || "Pending"}
+                        </span>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <Plate value={inv.bike?.regNumber} size="sm" />
+                        <span
+                          className={`inline-flex items-center gap-1 text-[12px] ${t.muted}`}
+                        >
+                          <FiCalendar size={12} /> {fmtDate(inv.createdAt)}
+                        </span>
+                      </div>
+                    </button>
+                    <div
+                      className={`mt-2 flex items-center justify-between gap-2 border-t-2 pt-2 ${t.line}`}
+                    >
+                      <div>
+                        <span className={`text-[16px] font-black ${t.heading}`}>
+                          {money(inv.grandTotal)}
+                        </span>
+                        <PayNote inv={inv} />
+                      </div>
+                      {actions(inv)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
 
-        @keyframes slide-up {
-          from {
-            opacity: 0;
-            transform: translateY(20px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        .animate-fade-in {
-          animation: fade-in 0.5s ease-out;
-        }
-
-        .animate-slide-down {
-          animation: slide-down 0.5s ease-out;
-        }
-
-        .animate-slide-up {
-          animation: slide-up 0.5s ease-out;
-        }
-      `}</style>
+      <ConfirmDialog
+        isDark={isDark}
+        open={!!toDelete}
+        title="Delete invoice?"
+        message={`Invoice #${toDelete?.invoiceNumber || ""} will be removed. This can't be undone.`}
+        confirmText="Delete"
+        onCancel={() => setToDelete(null)}
+        onConfirm={async () => {
+          const id = toDelete?.id;
+          setToDelete(null);
+          if (id) await handleDelete(id);
+        }}
+      />
     </div>
   );
 }
 
-function InvoiceCard({ invoice, isDark, index, onView, onEdit, onDelete }) {
-  const statusColors = {
-    Paid: isDark
-      ? "bg-green-500/20 text-green-400 border-green-500/50"
-      : "bg-green-100 text-green-700 border-green-200",
-    Pending: isDark
-      ? "bg-orange-500/20 text-orange-400 border-orange-600/50"
-      : "bg-orange-100 text-orange-700 border-orange-200",
-  };
+/* ───────── pieces ───────── */
+function PayNote({ inv }) {
+  const hasBalance = Number(inv.balanceDue) > 0;
+  const hasAdvance = Number(inv.advancePaid) > 0;
+  if (hasBalance && inv.status === "Pending")
+    return (
+      <p className="text-[12px] font-bold text-red-500">
+        Due {fmtMoney(inv.balanceDue)}
+      </p>
+    );
+  if (hasAdvance)
+    return (
+      <p className="text-[12px] font-bold text-blue-500">
+        Advance {fmtMoney(inv.advancePaid)}
+      </p>
+    );
+  return null;
+}
 
-  const hasBalance = invoice.balanceDue > 0;
-  const hasAdvance = invoice.advancePaid > 0;
-
+function Stat({ isDark, icon: Icon, label, value, tone }) {
+  const t = tk(isDark);
+  const chip =
+    tone === "green"
+      ? "bg-green-500/10 text-green-600"
+      : tone === "amber"
+        ? "bg-amber-500/10 text-amber-600"
+        : t.chipNavy;
   return (
-    <div
-      className={`group flex flex-col md:flex-row gap-6 items-start md:items-center rounded-2xl shadow-md hover:shadow-2xl transition-all duration-300 p-6 border-2 animate-slide-up ${
-        isDark
-          ? "bg-gray-800 border-gray-700 hover:border-blue-500/50"
-          : "bg-white border-gray-100 hover:border-blue-500/30"
-      }`}
-      style={{ animationDelay: `${index * 50}ms` }}
-    >
-      {/* Invoice Icon */}
-      <div className={`p-4 rounded-xl ${
-        isDark ? "bg-blue-500/20" : "bg-gradient-to-br from-blue-50 to-indigo-50"
-      } group-hover:scale-110 transition-transform duration-300`}>
-        <FiFileText size={32} className="text-blue-500" />
-      </div>
-
-      {/* Invoice Info */}
-      <div className="flex-1 space-y-2 min-w-0">
-        <div className="flex items-center gap-3 flex-wrap">
-          <h2 className={`text-xl font-bold ${
-            isDark ? "text-white" : "text-gray-900"
-          }`}>
-            #{invoice.invoiceNumber}
-          </h2>
-          <span className={`px-3 py-1 rounded-lg text-xs font-semibold border-2 transition-all duration-300 ${
-            statusColors[invoice.status] || statusColors.Pending
-          }`}>
-            {invoice.status}
-          </span>
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <p className={`text-sm font-medium ${
-            isDark ? "text-gray-300" : "text-gray-700"
-          }`}>
-            {invoice.bike?.ownerName}
-          </p>
-          <p className={`text-xs ${isDark ? "text-gray-400" : "text-gray-500"}`}>
-            {invoice.bike?.regNumber} {invoice.vehicle && `• ${invoice.vehicle}`}
-          </p>
-        </div>
-
-        {invoice.serviceCategory && (
-          <div className="flex items-center gap-2">
-            <span className={`px-2 py-1 rounded text-xs ${
-              isDark ? "bg-purple-500/20 text-purple-400" : "bg-purple-100 text-purple-700"
-            }`}>
-              {invoice.serviceCategory}
-            </span>
-            {invoice.serviceSubCategory && (
-              <span className={`text-xs ${isDark ? "text-gray-500" : "text-gray-400"}`}>
-                • {invoice.serviceSubCategory}
-              </span>
-            )}
-          </div>
-        )}
-
-        {/* Payment Details */}
-        <div className="flex items-center gap-4 text-xs">
-          {hasAdvance && (
-            <div className={`flex items-center gap-1 ${
-              isDark ? "text-blue-400" : "text-blue-600"
-            }`}>
-              <FiDollarSign size={12} />
-              <span>Advance: ₹{Number(invoice.advancePaid).toFixed(2)}</span>
-            </div>
-          )}
-          {hasBalance && invoice.status === "Pending" && (
-            <div className={`flex items-center gap-1 ${
-              isDark ? "text-orange-400" : "text-orange-600"
-            }`}>
-              <FiAlertCircle size={12} />
-              <span>Due: ₹{Number(invoice.balanceDue).toFixed(2)}</span>
-            </div>
-          )}
+    <div className={`rounded-2xl border-2 p-3 sm:p-4 ${t.card}`}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[12px] font-bold uppercase leading-tight tracking-wider text-slate-400">
+          {label}
+        </p>
+        <div
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${chip}`}
+        >
+          <Icon size={14} />
         </div>
       </div>
-
-      {/* Amount and Actions */}
-      <div className="flex flex-col items-end gap-3 min-w-fit">
-        <div className="text-right">
-          <p className={`text-xs ${isDark ? "text-gray-400" : "text-gray-500"} mb-1`}>
-            Total Amount
-          </p>
-          <p className="text-2xl font-bold text-green-600">
-            ₹{Number(invoice.grandTotal).toFixed(2)}
-          </p>
-        </div>
-
-        <div className="flex gap-2">
-          <button
-            onClick={onView}
-            className={`p-2.5 rounded-lg font-medium transition-all duration-300 hover:scale-110 active:scale-95 ${
-              isDark
-                ? "bg-blue-500/20 text-blue-400 hover:bg-blue-500/30"
-                : "bg-blue-50 text-blue-600 hover:bg-blue-100"
-            }`}
-            title="View Invoice"
-          >
-            <FiEye size={18} />
-          </button>
-
-          <button
-            onClick={onEdit}
-            className={`p-2.5 rounded-lg font-medium transition-all duration-300 hover:scale-110 active:scale-95 ${
-              isDark
-                ? "bg-blue-500/20 text-blue-400 hover:bg-blue-500/30"
-                : "bg-blue-50 text-blue-600 hover:bg-blue-100"
-            }`}
-            title="Edit Invoice"
-          >
-            <FiEdit size={18} />
-          </button>
-
-          <button
-            onClick={onDelete}
-            className={`p-2.5 rounded-lg font-medium transition-all duration-300 hover:scale-110 active:scale-95 ${
-              isDark
-                ? "bg-red-500/20 text-red-400 hover:bg-red-500/30"
-                : "bg-red-50 text-red-600 hover:bg-red-100"
-            }`}
-            title="Delete Invoice"
-          >
-            <FiTrash2 size={18} />
-          </button>
-        </div>
-      </div>
+      <p
+        className={`mt-2 truncate text-[16px] font-black tracking-tight ${t.heading}`}
+      >
+        {value}
+      </p>
     </div>
   );
 }

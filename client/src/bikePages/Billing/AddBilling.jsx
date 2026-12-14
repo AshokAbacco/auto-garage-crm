@@ -13,22 +13,36 @@ import {
   FiTool,
   FiSave,
   FiX,
-  FiArrowLeft,
   FiHash,
   FiPercent,
   FiTag,
-  FiAlertCircle,
   FiCreditCard,
   FiCheckCircle,
-  FiTrendingUp,
   FiLoader,
   FiPlus,
   FiTrash2,
   FiDollarSign,
+  FiPackage,
 } from "react-icons/fi";
+import { FaRupeeSign } from "react-icons/fa";
 import { Toaster, toast } from "react-hot-toast";
-import { IndianRupee } from "lucide-react";
 import api from "../../utils/axiosInstance";
+import {
+  PAGE,
+  PageHeading,
+  SectionCard,
+  FieldLabel,
+  BackLink,
+  PageLoader,
+  tk,
+  btnBase,
+  inputClass,
+  smallInputClass,
+  textAreaClass,
+  fmtMoney,
+  stickyBarClass,
+  stickyBarStyle,
+} from "../bikeUi";
 
 // Invoice Number Generator
 const generateInvoiceNumber = () => `BIKE-INV-${Date.now()}`;
@@ -475,84 +489,108 @@ export default function AddBilling() {
     }
   };
 
+  /* ---------------- UI ---------------- */
+  const t = tk(isDark);
+  const smallInput = smallInputClass(isDark);
+  const money = (v) => fmtMoney(v);
+  const seg = (on) =>
+    `h-8 flex-1 rounded-lg text-[12px] font-black uppercase tracking-wider transition ${
+      on
+        ? t.chipNavy
+        : isDark
+          ? "text-slate-400 hover:text-white"
+          : "text-slate-500 hover:text-[#001F3F]"
+    }`;
+  const ownerName =
+    selectedBike?.ownerName ||
+    clients.find((c) => String(c.id) === String(form.bikeId))?.ownerName;
+
   if (loading && isEditMode) {
     return (
-      <div
-        className={`min-h-screen flex items-center justify-center ${
-          isDark ? "bg-gray-900" : "bg-gray-100"
-        }`}
-      >
-        <div className="flex flex-col items-center gap-4">
-          <FiLoader className="animate-spin text-blue-500" size={48} />
-          <p
-            className={`text-lg ${isDark ? "text-gray-400" : "text-gray-600"}`}
-          >
-            Loading invoice...
-          </p>
-        </div>
+      <div className={PAGE}>
+        <PageLoader isDark={isDark} text="Loading invoice…" />
       </div>
     );
   }
 
-  return (
-    <div
-      className={`min-h-screen p-6 transition-colors duration-300 ${
-        isDark ? "bg-gray-900" : "bg-gradient-to-br from-gray-50 to-gray-100"
-      }`}
+  const previewBtn = (extra = "") => (
+    <button
+      type="button"
+      onClick={() =>
+        navigate("/bike-billing/preview", {
+          state: {
+            form,
+            invoiceItems,
+            calculations,
+            bike: selectedBike, // ✅ REQUIRED
+          },
+        })
+      }
+      className={`${btnBase} h-11 border-2 px-4 ${t.btnGhost} ${extra}`}
     >
-      <Toaster position="top-right" />
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-6 animate-fade-in">
-          <button
-            onClick={() => navigate("/bike-billing")}
-            className={`flex items-center gap-2 mb-3 px-2 py-1 rounded-md transition-all duration-300 ${
-              isDark
-                ? "text-gray-400 hover:text-white"
-                : "text-gray-600 hover:text-gray-900"
-            }`}
-          >
-            <FiArrowLeft size={18} />
-            Back to Billing
-          </button>
+      <FiFileText size={14} /> Preview
+    </button>
+  );
 
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-500 to-indigo-600 bg-clip-text text-transparent">
-            {isEditMode ? "Edit Invoice" : "Create New Invoice"}
-          </h1>
+  const submitBtn = (extra = "") => (
+    <button
+      type="submit"
+      disabled={loading}
+      className={`${btnBase} h-11 px-4 ${t.btnPrimary} shadow-xl ${extra}`}
+    >
+      {loading ? (
+        <FiLoader size={14} className="animate-spin" />
+      ) : (
+        <FiSave size={14} />
+      )}
+      {loading ? "Saving…" : isEditMode ? "Update invoice" : "Create invoice"}
+    </button>
+  );
 
-          <p
-            className={`text-sm mt-1 ${isDark ? "text-gray-400" : "text-gray-600"}`}
-          >
-            {isEditMode
-              ? "Update invoice details"
-              : "Fill in the details to generate a new invoice"}
-          </p>
+  return (
+    <div className={PAGE}>
+      <Toaster
+        position="top-right"
+        toastOptions={{ style: { fontSize: 14 } }}
+      />
+
+      <form
+        onSubmit={handleSubmit}
+        className="mx-auto max-w-7xl space-y-4 pb-28 sm:space-y-5 lg:pb-8"
+      >
+        {/* header */}
+        <div className="space-y-3">
+          <BackLink to="/bike-billing" label="Billing" isDark={isDark} />
+          <PageHeading
+            isDark={isDark}
+            badge={isEditMode ? `Editing invoice` : "New invoice"}
+            title={isEditMode ? "Edit" : "New"}
+            accent="invoice."
+            subtitle={
+              isEditMode
+                ? "Update invoice details."
+                : "Fill in the details to generate a new invoice."
+            }
+          />
         </div>
 
-        {/* Form */}
-        <div className="max-w-6xl mx-auto">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Basic Info */}
-            <div
-              className={`rounded-2xl shadow-xl border-2 p-6 animate-slide-down ${
-                isDark
-                  ? "bg-gray-800 border-gray-700"
-                  : "bg-white border-gray-100"
-              }`}
+        <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+          {/* ── left: sections ── */}
+          <div className="min-w-0 space-y-4 sm:space-y-5">
+            {/* 01 invoice info */}
+            <SectionCard
+              isDark={isDark}
+              icon={FiFileText}
+              step="01"
+              title="Invoice information"
+              subtitle="Customer, number and date"
             >
-              <h2
-                className={`flex items-center gap-2 text-lg font-bold mb-6 ${
-                  isDark ? "text-white" : "text-gray-900"
-                }`}
-              >
-                <FiFileText size={20} className="text-blue-600" />
-                Invoice Information
-              </h2>
-
-              <div className="grid md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <Select
-                  label="Bike Owner"
+                  label="Bike owner"
+                  icon={<FiUser size={12} />}
                   value={form.bikeId}
+                  isDark={isDark}
                   onChange={(e) => {
                     const bike = clients.find(
                       (c) => c.id === Number(e.target.value),
@@ -561,535 +599,517 @@ export default function AddBilling() {
                     setSelectedBike(bike); // ✅ ADD THIS
                   }}
                 >
-                  <option value="">Select Bike Owner</option>
+                  <option value="">Select bike owner</option>
                   {clients.map((client) => (
                     <option key={client.id} value={client.id}>
                       {client.ownerName} - {client.regNumber}
                     </option>
                   ))}
                 </Select>
+
                 <Input
-                  label="Invoice Number"
-                  icon={<FiHash />}
+                  label="Invoice number"
+                  icon={<FiHash size={12} />}
                   value={form.invoiceNumber}
                   readOnly
                   isDark={isDark}
+                  mono
                 />
+
                 <Input
-                  label="Invoice Date"
+                  label="Invoice date"
                   type="date"
-                  icon={<FiCalendar />}
+                  icon={<FiCalendar size={12} />}
                   value={form.date}
                   onChange={(e) => setForm({ ...form, date: e.target.value })}
                   isDark={isDark}
                 />
               </div>
-            </div>
+            </SectionCard>
 
-            {/* Service Details */}
-            <div
-              className={`rounded-2xl shadow-xl border-2 p-6 animate-slide-down ${
-                isDark
-                  ? "bg-gray-800 border-gray-700"
-                  : "bg-white border-gray-100"
-              }`}
-              style={{ animationDelay: "100ms" }}
+            {/* 02 service details */}
+            <SectionCard
+              isDark={isDark}
+              icon={FiTool}
+              step="02"
+              title="Service details"
+              subtitle="What was done on the bike"
             >
-              <h2
-                className={`flex items-center gap-2 text-lg font-bold mb-6 ${
-                  isDark ? "text-white" : "text-gray-900"
-                }`}
-              >
-                <FiTool size={20} className="text-blue-600" />
-                Service Details
-              </h2>
-
-              <div className="grid md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <Input
-                  label="Vehicle Model"
-                  icon={<FiTag />}
+                  label="Vehicle model"
+                  icon={<FiTag size={12} />}
                   value={form.vehicle}
                   onChange={(e) =>
                     setForm({ ...form, vehicle: e.target.value })
                   }
                   isDark={isDark}
-                  placeholder="e.g., Honda Activa"
+                  placeholder="e.g. Honda Activa"
                 />
                 <Input
-                  label="Service Category"
-                  icon={<FiTool />}
+                  label="Service category"
+                  icon={<FiTool size={12} />}
                   value={form.serviceCategory}
                   onChange={(e) =>
                     setForm({ ...form, serviceCategory: e.target.value })
                   }
                   isDark={isDark}
-                  placeholder="e.g., General Service"
+                  placeholder="e.g. General service"
                 />
                 <Input
-                  label="Service Sub-Category"
-                  icon={<FiTool />}
+                  label="Service sub-category"
+                  icon={<FiTool size={12} />}
                   value={form.serviceSubCategory}
                   onChange={(e) =>
                     setForm({ ...form, serviceSubCategory: e.target.value })
                   }
                   isDark={isDark}
-                  placeholder="e.g., Oil Change"
+                  placeholder="e.g. Oil change"
                 />
               </div>
 
-              <div className="mt-6">
-                <label
-                  className={`flex items-center gap-2 text-sm font-semibold mb-2 ${
-                    isDark ? "text-gray-300" : "text-gray-700"
-                  }`}
-                >
-                  Service Notes
-                </label>
+              <div className="mt-4">
+                <FieldLabel isDark={isDark} label="Service notes" />
                 <textarea
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  placeholder="Additional service notes..."
+                  placeholder="Additional service notes…"
                   rows={3}
-                  className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                    isDark
-                      ? "bg-gray-700 border-gray-600 text-white placeholder-gray-400"
-                      : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400"
-                  }`}
+                  className={textAreaClass(isDark)}
                 />
               </div>
-            </div>
+            </SectionCard>
 
-            {/* Invoice Items */}
-            <div
-              className={`rounded-2xl shadow-xl border-2 p-6 animate-slide-down ${
-                isDark
-                  ? "bg-gray-800 border-gray-700"
-                  : "bg-white border-gray-100"
-              }`}
-              style={{ animationDelay: "150ms" }}
+            {/* 03 items */}
+            <SectionCard
+              isDark={isDark}
+              icon={FiPackage}
+              step="03"
+              title="Invoice items"
+              subtitle="Parts and labour on this bill"
+              right={
+                <span className={`text-[12px] font-bold ${t.muted}`}>
+                  {money(calculations.subtotal)}
+                </span>
+              }
             >
-              <div className="flex items-center justify-between mb-6">
-                <h2
-                  className={`flex items-center gap-2 text-lg font-bold ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}
-                >
-                  <IndianRupee size={20} className="text-blue-600" />
-                  Invoice Items
-                </h2>
-                <button
-                  type="button"
-                  onClick={addInvoiceItem}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-                >
-                  <FiPlus size={16} />
-                  Add Item
-                </button>
+              {/* column labels – desktop */}
+              <div className="mb-2 hidden grid-cols-12 gap-2 px-1 text-[12px] font-black uppercase tracking-wider text-slate-400 xl:grid">
+                <span className="col-span-2">Type</span>
+                <span className="col-span-3">Item</span>
+                <span className="col-span-1">Qty</span>
+                <span className="col-span-2">Price</span>
+                <span className="col-span-1">CGST%</span>
+                <span className="col-span-1">SGST%</span>
+                <span className="col-span-2 text-right">Total</span>
               </div>
 
-              <div className="space-y-4">
-                {invoiceItems.map((item, index) => (
-                  <div
-                    key={index}
-                    className={`grid md:grid-cols-12 gap-4 p-4 rounded-lg border-2 ${
-                      isDark
-                        ? "border-gray-700 bg-gray-700/50"
-                        : "border-gray-200 bg-gray-50"
-                    }`}
-                  >
-                    <div className="md:col-span-2">
-                      <Select
-                        label="Type"
-                        value={item.type}
-                        onChange={(e) =>
-                          updateInvoiceItem(index, "type", e.target.value)
-                        }
-                        isDark={isDark}
-                      >
-                        <option value="Part">Part</option>
-                        <option value="Labor">Labor</option>
-                      </Select>
+              <div className="space-y-2">
+                {invoiceItems.map((item, index) => {
+                  const base =
+                    Number(item.quantity) * Number(item.unitPrice) || 0;
+                  const lineTotal =
+                    base +
+                    (base * Number(item.cgst || 0)) / 100 +
+                    (base * Number(item.sgst || 0)) / 100;
+                  const mobileLabel =
+                    "mb-1 block text-[12px] font-bold uppercase tracking-wider text-slate-400 xl:hidden";
+                  return (
+                    <div
+                      key={index}
+                      className={`rounded-xl border-2 p-3 xl:p-2 ${t.inner}`}
+                    >
+                      <div className="grid grid-cols-6 gap-2 xl:grid-cols-12 xl:items-start">
+                        {/* type */}
+                        <div className="col-span-4 xl:col-span-2">
+                          <span className={mobileLabel}>
+                            Type · item #{index + 1}
+                          </span>
+                          <div
+                            className={`flex h-10 rounded-xl border-2 p-1 ${isDark ? "border-white/10" : "border-[#CBD5E1] bg-white"}`}
+                          >
+                            <button
+                              type="button"
+                              className={seg(item.type === "Part")}
+                              onClick={() =>
+                                updateInvoiceItem(index, "type", "Part")
+                              }
+                            >
+                              Part
+                            </button>
+                            <button
+                              type="button"
+                              className={seg(item.type === "Labor")}
+                              onClick={() =>
+                                updateInvoiceItem(index, "type", "Labor")
+                              }
+                            >
+                              Labour
+                            </button>
+                          </div>
+                        </div>
+                        <div className="col-span-2 flex justify-end xl:hidden">
+                          <button
+                            type="button"
+                            onClick={() => removeInvoiceItem(index)}
+                            aria-label="Remove item"
+                            className="mt-5 flex h-10 w-10 items-center justify-center rounded-xl border-2 border-red-500/30 text-red-500 hover:bg-red-500/10"
+                          >
+                            <FiTrash2 size={14} />
+                          </button>
+                        </div>
+
+                        {/* name */}
+                        <div className="col-span-6 min-w-0 xl:col-span-3">
+                          <span className={mobileLabel}>Item name</span>
+                          <input
+                            value={item.name}
+                            onChange={(e) =>
+                              updateInvoiceItem(index, "name", e.target.value)
+                            }
+                            placeholder={
+                              item.type === "Labor" ? "Labour" : "Part name"
+                            }
+                            className={smallInput}
+                          />
+                        </div>
+
+                        {/* qty */}
+                        <div className="col-span-2 xl:col-span-1">
+                          <span className={mobileLabel}>Qty</span>
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            value={item.quantity}
+                            onChange={(e) =>
+                              updateInvoiceItem(
+                                index,
+                                "quantity",
+                                e.target.value,
+                              )
+                            }
+                            placeholder="1"
+                            className={smallInput}
+                          />
+                        </div>
+
+                        {/* price */}
+                        <div className="col-span-4 xl:col-span-2">
+                          <span className={mobileLabel}>Unit price (₹)</span>
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            value={item.unitPrice}
+                            onChange={(e) =>
+                              updateInvoiceItem(
+                                index,
+                                "unitPrice",
+                                e.target.value,
+                              )
+                            }
+                            placeholder="0.00"
+                            className={smallInput}
+                          />
+                        </div>
+
+                        {/* cgst */}
+                        <div className="col-span-2 xl:col-span-1">
+                          <span className={mobileLabel}>CGST %</span>
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            value={item.cgst}
+                            onChange={(e) =>
+                              updateInvoiceItem(index, "cgst", e.target.value)
+                            }
+                            placeholder="9"
+                            className={smallInput}
+                          />
+                        </div>
+
+                        {/* sgst */}
+                        <div className="col-span-2 xl:col-span-1">
+                          <span className={mobileLabel}>SGST %</span>
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            value={item.sgst}
+                            onChange={(e) =>
+                              updateInvoiceItem(index, "sgst", e.target.value)
+                            }
+                            placeholder="9"
+                            className={smallInput}
+                          />
+                        </div>
+
+                        {/* total + remove (desktop) */}
+                        <div className="col-span-2 flex items-end justify-end gap-2 xl:col-span-2 xl:items-center">
+                          <div className="text-right">
+                            <span className={mobileLabel}>Total</span>
+                            <p
+                              className={`flex h-10 items-center justify-end text-[14px] font-black ${t.heading}`}
+                            >
+                              {money(lineTotal)}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeInvoiceItem(index)}
+                            aria-label="Remove item"
+                            className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-red-500/30 text-red-500 hover:bg-red-500/10 xl:flex"
+                          >
+                            <FiTrash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                    <div className="md:col-span-3">
-                      <Input
-                        label="Item Name"
-                        value={item.name}
-                        onChange={(e) =>
-                          updateInvoiceItem(index, "name", e.target.value)
-                        }
-                        isDark={isDark}
-                        placeholder={
-                          item.type === "Labor" ? "Labor" : "Part name"
-                        }
-                      />
-                    </div>
-                    <div className="md:col-span-2">
-                      <Input
-                        label="Quantity"
-                        type="number"
-                        value={item.quantity}
-                        onChange={(e) =>
-                          updateInvoiceItem(index, "quantity", e.target.value)
-                        }
-                        isDark={isDark}
-                        placeholder="1"
-                      />
-                    </div>
-                    <div className="md:col-span-2">
-                      <Input
-                        label="Unit Price (₹)"
-                        type="number"
-                        value={item.unitPrice}
-                        onChange={(e) =>
-                          updateInvoiceItem(index, "unitPrice", e.target.value)
-                        }
-                        isDark={isDark}
-                        placeholder="0.00"
-                      />
-                    </div>
-                    <div className="md:col-span-1">
-                      <Input
-                        label="CGST %"
-                        type="number"
-                        value={item.cgst}
-                        onChange={(e) =>
-                          updateInvoiceItem(index, "cgst", e.target.value)
-                        }
-                        isDark={isDark}
-                        placeholder="9"
-                      />
-                    </div>
-                    <div className="md:col-span-1">
-                      <Input
-                        label="SGST %"
-                        type="number"
-                        value={item.sgst}
-                        onChange={(e) =>
-                          updateInvoiceItem(index, "sgst", e.target.value)
-                        }
-                        isDark={isDark}
-                        placeholder="9"
-                      />
-                    </div>
-                    <div className="md:col-span-1 flex items-end">
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={addInvoiceItem}
+                className={`${btnBase} mt-3 h-9 border-2 px-3 ${t.btnGhost}`}
+              >
+                <FiPlus size={14} /> Add item
+              </button>
+            </SectionCard>
+
+            {/* 04 discount & payment */}
+            <SectionCard
+              isDark={isDark}
+              icon={FiCreditCard}
+              step="04"
+              title="Discount & payment"
+              subtitle="Discount, advance and how it was paid"
+            >
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <FieldLabel
+                    isDark={isDark}
+                    icon={<FiPercent size={12} />}
+                    label="Discount"
+                  />
+                  <div className="flex gap-2">
+                    <div
+                      className={`flex w-24 shrink-0 rounded-xl border-2 p-1 ${isDark ? "border-white/10" : "border-[#CBD5E1]"}`}
+                    >
                       <button
                         type="button"
-                        onClick={() => removeInvoiceItem(index)}
-                        className={`w-full p-3 rounded-lg transition-colors ${
-                          isDark
-                            ? "bg-red-500/20 text-red-400 hover:bg-red-500/30"
-                            : "bg-red-50 text-red-600 hover:bg-red-100"
-                        }`}
+                        className={seg(form.discountType === "Fixed Amount")}
+                        onClick={() =>
+                          setForm({ ...form, discountType: "Fixed Amount" })
+                        }
                       >
-                        <FiTrash2 size={16} />
+                        ₹
+                      </button>
+                      <button
+                        type="button"
+                        className={seg(form.discountType === "Percentage")}
+                        onClick={() =>
+                          setForm({ ...form, discountType: "Percentage" })
+                        }
+                      >
+                        %
                       </button>
                     </div>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      value={form.discountValue}
+                      onChange={(e) =>
+                        setForm({ ...form, discountValue: e.target.value })
+                      }
+                      placeholder="0"
+                      className={smallInput}
+                    />
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
 
-            {/* Discount & Payment */}
-            <div
-              className={`rounded-2xl shadow-xl border-2 p-6 animate-slide-down ${
-                isDark
-                  ? "bg-gradient-to-br from-purple-900/50 to-indigo-900/50 border-purple-700/50"
-                  : "bg-gradient-to-br from-purple-50 to-indigo-50 border-purple-100"
-              }`}
-              style={{ animationDelay: "200ms" }}
-            >
-              <h2
-                className={`flex items-center gap-2 text-lg font-bold mb-6 ${
-                  isDark ? "text-purple-400" : "text-purple-700"
-                }`}
-              >
-                <FiPercent size={20} />
-                Discount & Advance Payment
-              </h2>
+                <div>
+                  <FieldLabel
+                    isDark={isDark}
+                    icon={<FiDollarSign size={12} />}
+                    label="Advance paid (₹)"
+                  />
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    value={form.advancePaid}
+                    onChange={(e) =>
+                      setForm({ ...form, advancePaid: e.target.value })
+                    }
+                    placeholder="0.00"
+                    className={smallInput}
+                  />
+                </div>
 
-              <div className="grid md:grid-cols-4 gap-6">
                 <Select
-                  label="Discount Type"
-                  icon={<FiPercent />}
-                  value={form.discountType}
-                  onChange={(e) =>
-                    setForm({ ...form, discountType: e.target.value })
-                  }
-                  isDark={isDark}
-                >
-                  <option>Fixed Amount</option>
-                  <option>Percentage</option>
-                </Select>
-                <Input
-                  label={`Discount ${form.discountType === "Percentage" ? "(%)" : "(₹)"}`}
-                  type="number"
-                  icon={
-                    form.discountType === "Percentage" ? (
-                      <FiPercent />
-                    ) : (
-                      <IndianRupee size={16} />
-                    )
-                  }
-                  value={form.discountValue}
-                  onChange={(e) =>
-                    setForm({ ...form, discountValue: e.target.value })
-                  }
-                  isDark={isDark}
-                  placeholder="0"
-                />
-                <Input
-                  label="Advance Paid (₹)"
-                  type="number"
-                  icon={<IndianRupee size={16} />}
-                  value={form.advancePaid}
-                  onChange={(e) =>
-                    setForm({ ...form, advancePaid: e.target.value })
-                  }
-                  isDark={isDark}
-                  placeholder="0.00"
-                />
-              </div>
-            </div>
-
-            {/* Payment Details */}
-            <div
-              className={`rounded-2xl shadow-xl border-2 p-6 animate-slide-down ${
-                isDark
-                  ? "bg-gray-800 border-gray-700"
-                  : "bg-white border-gray-100"
-              }`}
-              style={{ animationDelay: "250ms" }}
-            >
-              <h2
-                className={`flex items-center gap-2 text-lg font-bold mb-6 ${
-                  isDark ? "text-white" : "text-gray-900"
-                }`}
-              >
-                <FiCreditCard size={20} className="text-blue-600" />
-                Payment Details
-              </h2>
-
-              <div className="grid md:grid-cols-2 gap-6">
-                <Select
-                  label="Payment Mode"
-                  icon={<FiCreditCard />}
+                  label="Payment mode"
+                  icon={<FiCreditCard size={12} />}
                   value={form.paymentMode}
                   onChange={(e) =>
                     setForm({ ...form, paymentMode: e.target.value })
                   }
                   isDark={isDark}
                 >
-                  <option value="">Select Payment</option>
+                  <option value="">Select payment</option>
                   <option>Cash</option>
                   <option>UPI</option>
                   <option>Card</option>
                   <option>Bank Transfer</option>
                 </Select>
 
-                <Select
-                  label="Payment Status"
-                  icon={<FiCheckCircle />}
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value })}
-                  isDark={isDark}
-                >
-                  <option>Pending</option>
-                  <option>Paid</option>
-                </Select>
-              </div>
-            </div>
-
-            {/* Summary */}
-            <div
-              className={`rounded-2xl shadow-xl border-2 p-6 animate-slide-down ${
-                isDark
-                  ? "bg-gradient-to-r from-green-900/50 to-emerald-900/50 border-green-700/50"
-                  : "bg-gradient-to-r from-green-50 to-emerald-50 border-green-200"
-              }`}
-              style={{ animationDelay: "300ms" }}
-            >
-              <h2
-                className={`flex items-center gap-2 text-lg font-bold mb-4 ${
-                  isDark ? "text-green-400" : "text-green-700"
-                }`}
-              >
-                <FiTrendingUp size={20} />
-                Invoice Summary
-              </h2>
-
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span className={isDark ? "text-gray-300" : "text-gray-700"}>
-                    Parts Subtotal:
-                  </span>
-                  <span className="font-semibold">
-                    ₹{calculations.partsSubtotal.toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className={isDark ? "text-gray-300" : "text-gray-700"}>
-                    Labor Subtotal:
-                  </span>
-                  <span className="font-semibold">
-                    ₹{calculations.laborSubtotal.toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className={isDark ? "text-gray-300" : "text-gray-700"}>
-                    CGST Total:
-                  </span>
-                  <span className="font-semibold">
-                    ₹{calculations.cgstTotal.toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className={isDark ? "text-gray-300" : "text-gray-700"}>
-                    SGST Total:
-                  </span>
-                  <span className="font-semibold">
-                    ₹{calculations.sgstTotal.toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between pt-2 border-t border-gray-600">
-                  <span className={isDark ? "text-gray-300" : "text-gray-700"}>
-                    Subtotal:
-                  </span>
-                  <span className="font-semibold">
-                    ₹{calculations.subtotal.toFixed(2)}
-                  </span>
-                </div>
-                {calculations.discount > 0 && (
-                  <div className="flex justify-between text-red-500">
-                    <span>Discount:</span>
-                    <span className="font-semibold">
-                      - ₹{calculations.discount.toFixed(2)}
-                    </span>
+                <div>
+                  <FieldLabel
+                    isDark={isDark}
+                    icon={<FiCheckCircle size={12} />}
+                    label="Payment status"
+                  />
+                  <div
+                    className={`flex h-11 rounded-xl border-2 p-1 ${isDark ? "border-white/10" : "border-[#CBD5E1]"}`}
+                  >
+                    {["Pending", "Paid"].map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setForm({ ...form, status: st })}
+                        className={`${seg(form.status === st)} h-full`}
+                      >
+                        {st}
+                      </button>
+                    ))}
                   </div>
-                )}
-                <div className="flex justify-between text-xl font-bold pt-2 border-t-2 border-green-500">
-                  <span className="text-green-600">Grand Total:</span>
-                  <span className="text-green-600">
-                    ₹{calculations.grandTotal.toFixed(2)}
-                  </span>
                 </div>
-                {form.advancePaid > 0 && (
-                  <>
-                    <div className="flex justify-between text-blue-500">
-                      <span>Advance Paid:</span>
-                      <span className="font-semibold">
-                        - ₹{Number(form.advancePaid).toFixed(2)}
-                      </span>
+              </div>
+            </SectionCard>
+          </div>
+
+          {/* ── right: summary ── */}
+          <aside>
+            <div className="space-y-4 lg:sticky lg:top-20">
+              <div className={`overflow-hidden rounded-2xl border-2 ${t.card}`}>
+                <div
+                  className={`flex items-center gap-3 border-b-2 px-4 py-3 ${t.cardHead}`}
+                >
+                  <div
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${t.chipNavy}`}
+                  >
+                    <FaRupeeSign size={14} />
+                  </div>
+                  <div className="min-w-0">
+                    <h2
+                      className={`truncate text-[14px] font-black uppercase tracking-tight ${t.heading}`}
+                    >
+                      Invoice summary
+                    </h2>
+                    <p className={`truncate text-[12px] font-medium ${t.muted}`}>
+                      {ownerName || "No customer selected"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2 p-4 text-[14px]">
+                  <SumRow isDark={isDark} label="Parts" value={money(calculations.partsSubtotal)} />
+                  <SumRow isDark={isDark} label="Labour" value={money(calculations.laborSubtotal)} />
+                  <SumRow isDark={isDark} label="CGST" value={money(calculations.cgstTotal)} />
+                  <SumRow isDark={isDark} label="SGST" value={money(calculations.sgstTotal)} />
+                  <div className={`border-t-2 pt-2 ${t.line}`}>
+                    <SumRow isDark={isDark} label="Subtotal" value={money(calculations.subtotal)} />
+                  </div>
+                  {calculations.discount > 0 && (
+                    <SumRow
+                      isDark={isDark}
+                      label="Discount"
+                      value={`− ${money(calculations.discount)}`}
+                      accent="text-red-500"
+                    />
+                  )}
+                  {form.advancePaid > 0 && (
+                    <SumRow
+                      isDark={isDark}
+                      label="Advance paid"
+                      value={`− ${money(form.advancePaid)}`}
+                      accent="text-blue-500"
+                    />
+                  )}
+
+                  <div
+                    className={`mt-2 grid grid-cols-2 gap-3 rounded-xl border-2 p-3 ${t.inner}`}
+                  >
+                    <div>
+                      <p className="text-[12px] font-black uppercase tracking-[0.2em] text-slate-400">
+                        Grand total
+                      </p>
+                      <p className={`text-[16px] font-black ${t.heading}`}>
+                        {money(calculations.grandTotal)}
+                      </p>
                     </div>
-                    <div className="flex justify-between text-lg font-bold text-orange-500">
-                      <span>Balance Due:</span>
-                      <span>₹{calculations.balanceDue.toFixed(2)}</span>
+                    <div>
+                      <p className="text-[12px] font-black uppercase tracking-[0.2em] text-slate-400">
+                        Balance due
+                      </p>
+                      <p
+                        className={`text-[16px] font-black ${calculations.balanceDue > 0 ? "text-red-500" : "text-green-600"}`}
+                      >
+                        {money(calculations.balanceDue)}
+                      </p>
                     </div>
-                  </>
-                )}
+                  </div>
+
+                  <div className="hidden gap-2 pt-2 lg:grid">
+                    {submitBtn("w-full")}
+                    <div className="grid grid-cols-2 gap-2">
+                      {previewBtn()}
+                      <button
+                        type="button"
+                        onClick={() => navigate(-1)}
+                        className={`${btnBase} h-11 border-2 px-4 ${t.btnGhost}`}
+                      >
+                        <FiX size={14} /> Cancel
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-
-            {/* Actions */}
-            <div
-              className="flex gap-4 animate-slide-down"
-              style={{ animationDelay: "350ms" }}
-            >
-              <button
-                type="button"
-                onClick={() =>
-                  navigate("/bike-billing/preview", {
-                    state: {
-                      form,
-                      invoiceItems,
-                      calculations,
-                      bike: selectedBike, // ✅ REQUIRED
-                    },
-                  })
-                }
-                className="flex-1 flex items-center justify-center gap-2 px-8 py-4 
-                        bg-white border-2 border-blue-500 text-blue-600 
-                        rounded-xl font-semibold text-lg
-                        hover:bg-blue-50 transition-all"
-              >
-                <FiFileText size={20} />
-                Preview Invoice
-              </button>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="group flex-1 flex items-center justify-center gap-2 px-8 py-4 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-95 transition-all duration-300 font-semibold text-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-              >
-                {loading ? (
-                  <>
-                    <FiLoader className="animate-spin" size={20} />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <FiSave
-                      size={20}
-                      className="group-hover:scale-110 transition-transform"
-                    />
-                    {isEditMode ? "Update Invoice" : "Create Invoice"}
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate(-1)}
-                className={`flex items-center justify-center gap-2 px-8 py-4 rounded-xl font-semibold text-lg transition-all duration-300 hover:scale-105 active:scale-95 ${
-                  isDark
-                    ? "bg-gray-700 text-gray-300 hover:bg-gray-600"
-                    : "bg-white text-gray-700 hover:bg-gray-50 border-2 border-gray-200"
-                }`}
-              >
-                <FiX size={20} />
-                Cancel
-              </button>
-            </div>
-          </form>
+          </aside>
         </div>
-      </div>
 
-      {/* Custom Styles */}
-      <style jsx>{`
-        @keyframes fade-in {
-          from {
-            opacity: 0;
-            transform: translateY(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        @keyframes slide-down {
-          from {
-            opacity: 0;
-            transform: translateY(-20px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        .animate-fade-in {
-          animation: fade-in 0.5s ease-out;
-        }
-
-        .animate-slide-down {
-          animation: slide-down 0.5s ease-out;
-        }
-      `}</style>
+        {/* sticky bar – phone/tablet */}
+        <div className={stickyBarClass(isDark)} style={stickyBarStyle}>
+          <div className="mx-auto flex max-w-xl items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="whitespace-nowrap text-[12px] font-bold uppercase tracking-wider text-slate-400">
+                Total
+              </p>
+              <p className={`truncate text-[16px] font-black ${t.heading}`}>
+                {money(calculations.grandTotal)}
+              </p>
+            </div>
+            {previewBtn("px-3")}
+            {submitBtn("px-4")}
+          </div>
+        </div>
+      </form>
     </div>
   );
 }
 
 /* Helper Components */
+function SumRow({ isDark, label, value, accent }) {
+  const t = tk(isDark);
+  return (
+    <div className="flex items-center justify-between">
+      <span className={`font-medium ${t.muted}`}>{label}</span>
+      <span className={`font-bold tabular-nums ${accent || t.heading}`}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
 function Input({
   label,
   icon,
@@ -1099,30 +1119,21 @@ function Input({
   readOnly,
   isDark,
   placeholder,
+  mono,
 }) {
   return (
-    <div className="space-y-2">
-      <label
-        className={`flex items-center gap-2 text-sm font-semibold ${
-          isDark ? "text-gray-300" : "text-gray-700"
-        }`}
-      >
-        {icon && <span className="text-blue-500">{icon}</span>}
-        {label}
-      </label>
+    <div className="min-w-0">
+      <FieldLabel isDark={isDark} icon={icon} label={label} />
       <input
         type={type}
         value={value}
         readOnly={readOnly}
         onChange={onChange}
         placeholder={placeholder}
-        className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-          readOnly ? "cursor-not-allowed" : ""
-        } ${
-          isDark
-            ? "bg-gray-700 border-gray-600 text-white placeholder-gray-400"
-            : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400"
-        }`}
+        className={inputClass(
+          isDark,
+          `${readOnly ? "cursor-not-allowed opacity-70" : ""} ${mono ? "font-mono" : ""}`,
+        )}
       />
     </div>
   );
@@ -1130,26 +1141,17 @@ function Input({
 
 function Select({ label, icon, children, value, onChange, isDark }) {
   return (
-    <div className="space-y-2">
-      <label
-        className={`flex items-center gap-2 text-sm font-semibold ${
-          isDark ? "text-gray-300" : "text-gray-700"
-        }`}
-      >
-        {icon && <span className="text-blue-500">{icon}</span>}
-        {label}
-      </label>
-      <select
-        value={value}
-        onChange={onChange}
-        className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-          isDark
-            ? "bg-gray-700 border-gray-600 text-white"
-            : "bg-gray-50 border-gray-200 text-gray-900"
-        }`}
-      >
-        {children}
-      </select>
+    <div className="min-w-0">
+      <FieldLabel isDark={isDark} icon={icon} label={label} />
+      <div className="relative">
+        <select
+          value={value}
+          onChange={onChange}
+          className={inputClass(isDark, "cursor-pointer")}
+        >
+          {children}
+        </select>
+      </div>
     </div>
   );
 }

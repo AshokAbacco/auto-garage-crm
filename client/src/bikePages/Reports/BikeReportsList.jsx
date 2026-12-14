@@ -1,5 +1,22 @@
 import React, { useState } from "react";
-import { FiX, FiFileText, FiTool, FiCalendar, FiUser, FiPhone, FiHash } from "react-icons/fi";
+import {
+  FiFileText,
+  FiTool,
+  FiCalendar,
+  FiUser,
+  FiPhone,
+  FiHash,
+} from "react-icons/fi";
+import {
+  Panel,
+  EmptyList,
+  Plate,
+  Modal,
+  InfoItem,
+  tk,
+  statusClass,
+  fmtMoney,
+} from "../bikeUi";
 
 export default function BikeReportsList({
   invoices = [],
@@ -19,339 +36,217 @@ export default function BikeReportsList({
     setInvoiceDetails(data);
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Recent Bike Invoices */}
-      <div className={`rounded-2xl border-2 shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden ${
-        isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100"
-      }`}>
-        {/* Header */}
-        <div className="p-6 bg-gradient-to-r from-green-500 to-teal-600 text-white">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-              <FiFileText size={24} />
-            </div>
-            <div>
-              <h3 className="text-2xl font-bold">Recent Bike Invoices</h3>
-              <p className="text-sm text-white/90">Click any invoice for details</p>
-            </div>
+  const t = tk(isDark);
+  const money = (v) => fmtMoney(v);
+
+  const Row = ({ icon: Icon, title, mono, meta, amount, status, onClick }) => {
+    const Tag = onClick ? "button" : "div";
+    return (
+      <Tag
+        type={onClick ? "button" : undefined}
+        onClick={onClick}
+        className={`flex w-full items-center gap-3 rounded-xl border-2 p-3 text-left transition ${t.inner} ${t.hoverRow}`}
+      >
+        <div
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${t.chipNavy}`}
+        >
+          <Icon size={14} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p
+            className={`truncate text-[14px] font-bold ${t.heading} ${mono ? "font-mono" : ""}`}
+          >
+            {title}
+          </p>
+          <div
+            className={`mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium ${t.muted}`}
+          >
+            {meta}
           </div>
         </div>
-
-        {/* Content */}
-        <div className="p-6">
-          {invoices.length === 0 ? (
-            <div className={`text-center py-12 ${
-              isDark ? "text-gray-500" : "text-gray-400"
-            }`}>
-              <FiFileText size={48} className="mx-auto mb-4 opacity-50" />
-              <p className="text-lg font-medium">No invoices found</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {invoices.slice(0, 10).map((inv) => (
-                <div
-                  key={inv.id}
-                  onClick={() => openInvoice(inv)}
-                  className={`group py-4 px-5 flex justify-between items-center cursor-pointer rounded-xl border-2 transition-all duration-300 hover:scale-[1.02] ${
-                    isDark
-                      ? "hover:bg-gray-700 border-gray-700 hover:border-green-500/50"
-                      : "hover:bg-gray-50 border-gray-100 hover:border-green-500/30"
-                  }`}
-                >
-                  <div className="flex-1">
-                    <div className={`font-bold text-lg mb-1 ${
-                      isDark ? "text-white" : "text-gray-900"
-                    }`}>
-                      Invoice #{inv.invoiceNumber || inv.id}
-                    </div>
-                    <div className={`text-sm flex items-center gap-2 ${
-                      isDark ? "text-gray-400" : "text-gray-600"
-                    }`}>
-                      <FiUser size={14} />
-                      <span>{inv.bike?.ownerName || "Unknown"}</span>
-                      <span className="text-gray-500">•</span>
-                      <FiHash size={14} />
-                      <span>{inv.bike?.regNumber || "N/A"}</span>
-                    </div>
-                  </div>
-
-                  <div className="text-right">
-                    <div className="font-bold text-xl text-green-500 mb-1">
-                      ₹{Number(inv.grandTotal || 0).toFixed(2)}
-                    </div>
-                    <div className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${
-                      inv.status === "Paid"
-                        ? "bg-green-100 text-green-700"
-                        : inv.status === "Pending"
-                        ? "bg-yellow-100 text-yellow-700"
-                        : "bg-red-100 text-red-700"
-                    }`}>
-                      {inv.status}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+        <div className="shrink-0 text-right">
+          <p className={`text-[14px] font-black ${t.heading}`}>{amount}</p>
+          {status && (
+            <span
+              className={`mt-0.5 inline-block rounded-full border px-2 py-px text-[12px] font-bold ${statusClass(status)}`}
+            >
+              {status}
+            </span>
           )}
         </div>
-      </div>
+      </Tag>
+    );
+  };
+
+  return (
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      {/* Recent Bike Invoices */}
+      <Panel
+        title="Recent invoices"
+        subtitle="Click any invoice for details"
+        icon={FiFileText}
+        isDark={isDark}
+        bodyClass="p-2.5 sm:p-4"
+      >
+        {invoices.length === 0 ? (
+          <EmptyList text="No invoices found." isDark={isDark} icon={FiFileText} />
+        ) : (
+          <div className="space-y-2">
+            {invoices.slice(0, 10).map((inv) => (
+              <Row
+                key={inv.id}
+                icon={FiFileText}
+                mono
+                onClick={() => openInvoice(inv)}
+                title={`#${inv.invoiceNumber || inv.id}`}
+                meta={
+                  <>
+                    <span className="inline-flex items-center gap-1">
+                      <FiUser size={12} /> {inv.bike?.ownerName || "Unknown"}
+                    </span>
+                    <Plate value={inv.bike?.regNumber} size="sm" />
+                  </>
+                }
+                amount={money(inv.grandTotal)}
+                status={inv.status}
+              />
+            ))}
+          </div>
+        )}
+      </Panel>
 
       {/* Recent Bike Services */}
-      <div className={`rounded-2xl border-2 shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden ${
-        isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100"
-      }`}>
-        {/* Header */}
-        <div className="p-6 bg-gradient-to-r from-blue-500 to-blue-600 text-white">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-              <FiTool size={24} />
-            </div>
-            <div>
-              <h3 className="text-2xl font-bold">Recent Bike Services</h3>
-              <p className="text-sm text-white/90">Latest completed and pending services</p>
-            </div>
+      <Panel
+        title="Recent services"
+        subtitle="Latest completed and pending services"
+        icon={FiTool}
+        isDark={isDark}
+        bodyClass="p-2.5 sm:p-4"
+      >
+        {services.length === 0 ? (
+          <EmptyList text="No services found." isDark={isDark} icon={FiTool} />
+        ) : (
+          <div className="space-y-2">
+            {services.slice(0, 10).map((srv) => (
+              <Row
+                key={srv.id}
+                icon={FiTool}
+                title={srv.subService?.name || srv.category?.name || "Service"}
+                meta={
+                  <>
+                    <span className="inline-flex items-center gap-1">
+                      <FiUser size={12} /> {srv.client?.ownerName || "Unassigned"}
+                    </span>
+                    <Plate value={srv.client?.regNumber} size="sm" />
+                    <span className="inline-flex items-center gap-1">
+                      <FiCalendar size={12} />
+                      {srv.date ? new Date(srv.date).toLocaleDateString() : "No date"}
+                    </span>
+                  </>
+                }
+                amount={money(srv.cost)}
+                status={srv.status}
+              />
+            ))}
           </div>
-        </div>
-
-        {/* Content */}
-        <div className="p-6">
-          {services.length === 0 ? (
-            <div className={`text-center py-12 ${
-              isDark ? "text-gray-500" : "text-gray-400"
-            }`}>
-              <FiTool size={48} className="mx-auto mb-4 opacity-50" />
-              <p className="text-lg font-medium">No services found</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {services.slice(0, 10).map((srv) => (
-                <div
-                  key={srv.id}
-                  className={`group py-4 px-5 flex justify-between items-center rounded-xl border-2 transition-all duration-300 ${
-                    isDark
-                      ? "hover:bg-gray-700 border-gray-700 hover:border-blue-600/50"
-                      : "hover:bg-gray-50 border-gray-100 hover:border-blue-600/30"
-                  }`}
-                >
-                  <div className="flex-1">
-                    <div className={`font-bold text-lg mb-2 ${
-                      isDark ? "text-white" : "text-gray-900"
-                    }`}>
-                      {srv.subService?.name || srv.category?.name || "Service"}
-                    </div>
-
-                    <div className={`flex flex-wrap gap-3 text-sm ${
-                      isDark ? "text-gray-400" : "text-gray-600"
-                    }`}>
-                      <span className="flex items-center gap-1">
-                        <FiUser size={14} />
-                        {srv.client?.ownerName || "Unassigned"}
-                      </span>
-                      <span className="text-gray-500">•</span>
-                      <span className="flex items-center gap-1">
-                        <FiHash size={14} />
-                        {srv.client?.regNumber || "N/A"}
-                      </span>
-                      <span className="text-gray-500">•</span>
-                      <span className="flex items-center gap-1">
-                        <FiCalendar size={14} />
-                        {srv.date ? new Date(srv.date).toLocaleDateString() : "No date"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="text-right">
-                    <div className="font-bold text-xl text-green-500 mb-1">
-                      ₹{Number(srv.cost || 0).toFixed(2)}
-                    </div>
-                    <div className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${
-                      srv.status === "Paid"
-                        ? "bg-green-100 text-green-700"
-                        : srv.status === "Pending"
-                        ? "bg-yellow-100 text-yellow-700"
-                        : "bg-gray-100 text-gray-700"
-                    }`}>
-                      {srv.status}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+        )}
+      </Panel>
 
       {/* Invoice Details Modal */}
-      {invoiceDetails && (
-      <div className="fixed inset-0 z-50 flex justify-center bg-black/50 backdrop-blur-sm pt-10 pb-6 animate-fade-in overflow-y-auto">
-          <div className={`max-w-4xl w-full rounded-2xl overflow-hidden shadow-2xl border-2 animate-slide-up ${
-            isDark
-              ? "bg-gray-900 text-white border-gray-700"
-              : "bg-white text-gray-900 border-gray-200"
-          }`}>
-            {/* Modal Header */}
-            <div className={`p-6 flex items-center justify-between border-b-2 ${
-              isDark ? "border-gray-800 bg-gray-800" : "border-gray-100 bg-gray-50"
-            }`}>
-              <div>
-                <h3 className={`text-2xl font-bold ${
-                  isDark ? "text-white" : "text-gray-900"
-                }`}>
-                  Invoice #{invoiceDetails.invoiceNumber || invoiceDetails.id}
-                </h3>
-                <p className={`text-sm mt-1 ${
-                  isDark ? "text-gray-400" : "text-gray-600"
-                }`}>
-                  Issued: {invoiceDetails.issuedAt ? new Date(invoiceDetails.issuedAt).toLocaleDateString() : "N/A"} 
-                  {" • "}
-                  Due: {invoiceDetails.dueDate ? new Date(invoiceDetails.dueDate).toLocaleDateString() : "N/A"}
-                </p>
-              </div>
+      <Modal
+        isDark={isDark}
+        open={!!invoiceDetails}
+        onClose={() => setInvoiceDetails(null)}
+        icon={FiFileText}
+        title={`Invoice #${invoiceDetails?.invoiceNumber || invoiceDetails?.id || ""}`}
+        subtitle={`Issued: ${
+          invoiceDetails?.issuedAt
+            ? new Date(invoiceDetails.issuedAt).toLocaleDateString()
+            : "N/A"
+        } · Due: ${
+          invoiceDetails?.dueDate
+            ? new Date(invoiceDetails.dueDate).toLocaleDateString()
+            : "N/A"
+        }`}
+        maxW="max-w-3xl"
+      >
+        {invoiceDetails && (
+          <div className="space-y-4 p-4">
+            <span
+              className={`inline-block rounded-full border px-3 py-1 text-[12px] font-bold ${statusClass(invoiceDetails.status)}`}
+            >
+              {invoiceDetails.status}
+            </span>
 
-              <button
-                onClick={() => setInvoiceDetails(null)}
-                className={`p-3 rounded-xl font-medium transition-all duration-300 hover:scale-105 active:scale-95 ${
-                  isDark
-                    ? "bg-gray-700 hover:bg-gray-600 text-gray-300"
-                    : "bg-gray-100 hover:bg-gray-200 text-gray-700"
-                }`}
+            {/* Bike Owner Info */}
+            {invoiceDetails.bike && (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiUser}
+                  label="Name"
+                  value={invoiceDetails.bike.ownerName}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiPhone}
+                  label="Phone"
+                  value={invoiceDetails.bike.phone}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiTool}
+                  label="Vehicle"
+                  value={`${invoiceDetails.bike.bikeBrand || ""} ${invoiceDetails.bike.vehicleModel || ""}`.trim()}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiHash}
+                  label="Reg no."
+                  value={invoiceDetails.bike.regNumber}
+                  mono
+                />
+              </div>
+            )}
+
+            {/* Linked Services */}
+            <div className={`overflow-hidden rounded-xl border-2 ${t.inner}`}>
+              <div
+                className={`grid grid-cols-3 border-b-2 px-4 py-2.5 text-[12px] font-black uppercase tracking-[0.15em] text-slate-400 ${t.line}`}
               >
-                <FiX size={20} />
-              </button>
+                <div>Category</div>
+                <div>Sub service</div>
+                <div>Status</div>
+              </div>
+              <div className={`grid grid-cols-3 px-4 py-3 text-[14px] ${t.body}`}>
+                <div className={`font-bold ${t.heading}`}>
+                  {invoiceDetails.serviceCategory || "N/A"}
+                </div>
+                <div>{invoiceDetails.serviceSubCategory || "N/A"}</div>
+                <div>
+                  <span
+                    className={`rounded-full border px-2 py-px text-[12px] font-bold ${statusClass(invoiceDetails.status)}`}
+                  >
+                    {invoiceDetails.status}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            {/* Modal Body */}
-            <div className="p-4 space-y-6 overflow-y-auto max-h-[75vh]">
-
-              {/* Status Badge */}
-              <div className="flex items-center gap-4">
-                <span className={`inline-block px-4 py-2 rounded-lg text-sm font-bold ${
-                  invoiceDetails.status === "Paid"
-                    ? "bg-green-100 text-green-700"
-                    : invoiceDetails.status === "Pending"
-                    ? "bg-yellow-100 text-yellow-700"
-                    : "bg-red-100 text-red-700"
-                }`}>
-                  {invoiceDetails.status}
-                </span>
-              </div>
-
-              {/* Bike Owner Info */}
-              {invoiceDetails.bike && (
-                <div className={`p-5 rounded-xl border-2 ${
-                  isDark ? "bg-gray-800 border-gray-700" : "bg-gray-50 border-gray-200"
-                }`}>
-                  <h4 className={`font-bold text-lg mb-4 ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}>
-                    Bike Owner Information
-                  </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                    <div className="flex items-center gap-2">
-                      <FiUser className="text-blue-500" size={16} />
-                      <span className={isDark ? "text-gray-400" : "text-gray-600"}>Name:</span>
-                      <span className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>
-                        {invoiceDetails.bike.ownerName}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <FiPhone className="text-green-500" size={16} />
-                      <span className={isDark ? "text-gray-400" : "text-gray-600"}>Phone:</span>
-                      <span className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>
-                        {invoiceDetails.bike.phone}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <FiTool className="text-blue-600" size={16} />
-                      <span className={isDark ? "text-gray-400" : "text-gray-600"}>Vehicle:</span>
-                      <span className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>
-                        {invoiceDetails.bike.bikeBrand} {invoiceDetails.bike.vehicleModel}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <FiHash className="text-blue-600" size={16} />
-                      <span className={isDark ? "text-gray-400" : "text-gray-600"}>Reg No:</span>
-                      <span className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>
-                        {invoiceDetails.bike.regNumber}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Linked Services */}
-              <div>
-                <h4 className={`font-bold text-lg mb-3 ${
-                  isDark ? "text-white" : "text-gray-900"
-                }`}>
-                  Service Details
-                </h4>
-
-                <div className={`rounded-xl border-2 overflow-hidden ${
-                  isDark ? "border-gray-700" : "border-gray-200"
-                }`}>
-
-                  {/* ✅ Table Header */}
-                  <div className={`grid grid-cols-3 px-4 py-3 text-sm font-bold ${
-                    isDark ? "bg-gray-800 text-gray-200" : "bg-gray-100 text-gray-700"
-                  }`}>
-                    <div>Category</div>
-                    <div>Sub Service</div>
-                    <div>Status</div>
-                  
-                  </div>
-
-                  {/* ✅ Table Row */}
-                  <div className={`grid grid-cols-3 px-4 py-3 text-sm border-t ${
-                    isDark
-                      ? "border-gray-700 text-gray-300"
-                      : "border-gray-200 text-gray-700"
-                  }`}>
-                    <div className="font-medium">
-                      {invoiceDetails.serviceCategory || "N/A"}
-                    </div>
-
-                    <div>
-                      {invoiceDetails.serviceSubCategory || "N/A"}
-                    </div>
-
-                    <div className={`font-semibold ${
-                      invoiceDetails.status === "Paid"
-                        ? "text-green-500"
-                        : invoiceDetails.status === "Pending"
-                        ? "text-yellow-500"
-                        : "text-gray-500"
-                    }`}>
-                      {invoiceDetails.status}
-                    </div>
-
-                  
-                  </div>
-
-                </div>
-              </div>
-
-
-              {/* Grand Total */}
-              <div className={`border-t-2 pt-4 ${
-                isDark ? "border-gray-700" : "border-gray-200"
-              }`}>
-                <div className="flex justify-between items-center">
-                  <h3 className={`text-xl font-bold ${
-                    isDark ? "text-white" : "text-gray-900"
-                  }`}>
-                    Grand Total
-                  </h3>
-                  <h3 className="text-3xl font-bold text-green-500">
-                    ₹{Number(invoiceDetails.grandTotal || 0).toFixed(2)}
-                  </h3>
-                </div>
-              </div>
+            {/* Grand Total */}
+            <div
+              className={`flex items-center justify-between rounded-xl border-2 p-4 ${t.inner}`}
+            >
+              <p className="text-[12px] font-black uppercase tracking-[0.2em] text-slate-400">
+                Grand total
+              </p>
+              <p className={`text-[18px] font-black ${t.heading}`}>
+                {money(invoiceDetails.grandTotal)}
+              </p>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

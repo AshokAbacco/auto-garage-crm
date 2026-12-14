@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTheme } from "../../contexts/ThemeContext";
 import {
-  FiArrowLeft,
   FiPrinter,
   FiDownload,
   FiLoader
@@ -11,6 +10,16 @@ import { Toaster, toast } from "react-hot-toast";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import api from "../../utils/axiosInstance";
+import {
+  BackLink,
+  PageLoader,
+  EmptyState,
+  tk,
+  btnBase,
+  statusClass,
+  fmtMoney,
+} from "../bikeUi";
+import { FiFileText } from "react-icons/fi";
 
 // Helper function to convert number to words
 const numberToWords = (num) => {
@@ -112,34 +121,38 @@ export default function InvoiceBill() {
     }
   };
 
+  const t = tk(isDark);
+  const pageBg = `min-h-screen px-3 py-4 sm:px-4 lg:px-6 lg:py-6 print:p-0 ${
+    isDark ? "bg-[#000814]" : "bg-[#F8FAFC]"
+  } print:bg-white`;
+
   if (loading) {
     return (
-      <div className={`min-h-screen flex items-center justify-center ${
-        isDark ? "bg-gray-900" : "bg-gray-100"
-      }`}>
-        <div className="flex flex-col items-center gap-4">
-          <FiLoader className="animate-spin text-blue-500" size={48} />
-          <p className={`text-lg ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-            Loading invoice...
-          </p>
-        </div>
+      <div className={pageBg}>
+        <PageLoader isDark={isDark} text="Loading invoice…" />
       </div>
     );
   }
 
   if (!invoice) {
     return (
-      <div className={`min-h-screen flex items-center justify-center ${
-        isDark ? "bg-gray-900" : "bg-gray-100"
-      }`}>
-        <div className="flex flex-col items-center gap-4">
-          <p className="text-lg text-red-600">Invoice not found</p>
-          <button
-            onClick={() => navigate("/bike-billing")}
-            className="mt-4 px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-          >
-            Back to Billing
-          </button>
+      <div className={pageBg}>
+        <div className="mx-auto max-w-xl pt-10">
+          <EmptyState
+            isDark={isDark}
+            icon={FiFileText}
+            title="Invoice not found"
+            text="This invoice may have been removed."
+            action={
+              <button
+                type="button"
+                onClick={() => navigate("/bike-billing")}
+                className={`${btnBase} h-10 px-4 ${t.btnPrimary}`}
+              >
+                Back to billing
+              </button>
+            }
+          />
         </div>
       </div>
     );
@@ -187,58 +200,69 @@ const roundOff = amountPayable - (amountAfterDiscount - advancePaid);
   const sgstPercent = invoice.invoiceItems?.[0]?.sgst || 0;
 
   return (
-    <div className={`min-h-screen p-6 print:p-0 ${
-      isDark ? "bg-gray-900" : "bg-gray-100"
-    } print:bg-white`}>
-      <Toaster position="top-right" />
+    <div className={pageBg}>
+      <Toaster
+        position="top-right"
+        toastOptions={{ style: { fontSize: 14 } }}
+      />
 
-      {/* Action Buttons - Hidden in Print */}
-      <div className="max-w-4xl mx-auto mb-6 print:hidden">
-        <div className="flex items-center justify-between">
-          <button
-            onClick={() => navigate("/bike-billing")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-300 ${
-              isDark
-                ? "text-gray-400 hover:text-white hover:bg-gray-800"
-                : "text-gray-600 hover:text-gray-900 hover:bg-white"
-            }`}
-          >
-            <FiArrowLeft size={20} />
-            Back to Billing
-          </button>
-
-          <div className="flex gap-3">
-            <button
-              onClick={handlePrint}
-              className="flex items-center gap-2 px-5 py-2.5 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-all duration-300 font-medium"
+      {/* Toolbar - hidden in print */}
+      <div className="mx-auto mb-6 max-w-4xl space-y-3 print:hidden">
+        <BackLink to="/bike-billing" label="Back to billing" isDark={isDark} />
+        <div
+          className={`flex flex-col gap-3 rounded-2xl border-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4 ${t.card}`}
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${t.chipNavy}`}
             >
-              <FiPrinter size={18} />
-              Print
-            </button>
+              <FiFileText size={16} />
+            </div>
+            <div className="min-w-0">
+              <p
+                className={`truncate font-mono text-[14px] font-black ${t.heading}`}
+              >
+                #{invoice.invoiceNumber}
+              </p>
+              <p className={`truncate text-[12px] font-semibold ${t.muted}`}>
+                {invoice.bike?.ownerName || "Customer"} ·{" "}
+                {fmtMoney(invoice.grandTotal)}
+              </p>
+            </div>
+            <span
+              className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[12px] font-bold ${statusClass(invoice.status)}`}
+            >
+              {invoice.status || "Pending"}
+            </span>
+          </div>
 
+          <div className="grid grid-cols-2 gap-2 sm:flex">
             <button
+              type="button"
+              onClick={handlePrint}
+              className={`${btnBase} h-10 border-2 px-4 ${t.btnGhost}`}
+            >
+              <FiPrinter size={14} /> Print
+            </button>
+            <button
+              type="button"
               onClick={handleDownloadPDF}
               disabled={downloading}
-              className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all duration-300 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              className={`${btnBase} h-10 px-4 ${t.btnPrimary} shadow-lg`}
             >
               {downloading ? (
-                <>
-                  <FiLoader className="animate-spin" size={18} />
-                  Downloading...
-                </>
+                <FiLoader className="animate-spin" size={14} />
               ) : (
-                <>
-                  <FiDownload size={18} />
-                  Download PDF
-                </>
+                <FiDownload size={14} />
               )}
+              {downloading ? "Downloading…" : "Download PDF"}
             </button>
           </div>
         </div>
       </div>
 
       {/* Invoice Container */}
-      <div className="max-w-4xl mx-auto">
+      <div className="mx-auto max-w-4xl overflow-x-auto rounded-2xl print:overflow-visible print:rounded-none">
         <div 
           ref={invoiceRef}
           className="bg-white shadow-2xl print:shadow-none"

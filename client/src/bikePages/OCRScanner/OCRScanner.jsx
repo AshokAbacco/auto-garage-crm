@@ -30,6 +30,17 @@ import {
 } from "react-icons/fi";
 
 import { Toaster } from "react-hot-toast";
+import {
+  PAGE,
+  PageHeading,
+  SectionCard,
+  FieldLabel,
+  ErrorBanner,
+  Modal,
+  tk,
+  btnBase,
+  inputClass,
+} from "../bikeUi";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5001";
 
@@ -302,145 +313,141 @@ const OCRScanner = () => {
   }, []);
 
 
+  const t = tk(isDark);
+  const failed = ocrStatus === "error";
+  const running = ocrStatus !== "idle" && ocrStatus !== "done" && !failed;
+
   return (
-    <div className={`min-h-screen p-4 sm:p-6 ${isDark ? "bg-gray-900" : "bg-gray-50"} transition-colors duration-300`}>
-      {/* Toast Notifications */}
-      <div className="fixed top-4 right-4 z-50">
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            duration: 4000,
-            style: {
-              background: isDark ? '#374151' : '#ffffff',
-              color: isDark ? '#f3f4f6' : '#1f2937',
-              border: isDark ? '1px solid #4b5563' : '1px solid #e5e7eb',
-              borderRadius: '0.75rem',
-              boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-            },
-            success: {
-              iconTheme: {
-                primary: '#10b981',
-                secondary: isDark ? '#111827' : '#f9fafb',
-              },
-            },
-            error: {
-              iconTheme: {
-                primary: '#ef4444',
-                secondary: isDark ? '#111827' : '#f9fafb',
-              },
-            },
-          }}
+    <div className={PAGE}>
+      <Toaster
+        position="top-right"
+        toastOptions={{ duration: 4000, style: { fontSize: 14 } }}
+      />
+
+      <div className="mx-auto max-w-7xl space-y-4 sm:space-y-5">
+        <PageHeading
+          isDark={isDark}
+          badge="RC scanner"
+          title="OCR"
+          accent="scanner."
+          subtitle="Scan a registration certificate and save the details to a bike."
+          right={
+            <>
+              {isSaved && (
+                <span className="inline-flex h-10 items-center gap-2 rounded-xl border-2 border-green-500/30 bg-green-500/10 px-3 text-[12px] font-black uppercase tracking-wider text-green-600">
+                  <FiCheckCircle size={14} /> Saved
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={handleReset}
+                className={`${btnBase} h-10 px-4 ${t.btnPrimary} shadow-lg`}
+              >
+                <FiRefreshCw size={14} /> New scan
+              </button>
+            </>
+          }
         />
-      </div>
 
-      <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8 ">
-        {/* Header */}
-        <div
-          className={`rounded-3xl p-6 sm:p-8 shadow-2xl transition-all duration-300 hover:shadow-3xl ${isDark
-            ? "bg-gradient-to-br from-gray-800 via-gray-700 to-gray-800"
-            : "bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700"
-            }`}
+        {error && <ErrorBanner message={error} />}
+
+        {/* 01 client */}
+        <SectionCard
+          isDark={isDark}
+          icon={FiUsers}
+          step="01"
+          title="Client"
+          subtitle="The bike this RC belongs to"
+          right={
+            bikeClientId ? (
+              <span className="hidden items-center gap-1.5 rounded-full border border-green-500/30 bg-green-500/10 px-2.5 py-0.5 text-[12px] font-bold text-green-600 sm:inline-flex">
+                <FiCheckCircle size={12} /> Linked
+              </span>
+            ) : (
+              <span className="hidden items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[12px] font-bold text-amber-600 sm:inline-flex">
+                <FiAlertTriangle size={12} /> Not linked
+              </span>
+            )
+          }
         >
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm transition-transform duration-300 hover:scale-110">
-                <FiFileText className="text-white" size={32} />
-              </div>
-              <div>
-                <h1 className="text-3xl sm:text-4xl font-black text-white mb-1">
-                  RC Scanner Pro
-                </h1>
-                <p className="text-white/80 text-base sm:text-lg">
-                  OCR-based RC extraction — now linked with backend
-                </p>
-
-                {/* Client Info */}
-                {bikeClientId ? (
-                  <div className="mt-3 flex items-center gap-2 bg-green-500/20 px-3 py-1.5 rounded-lg border border-green-400/30 w-fit">
-                    <FiCheckCircle className="text-green-300" />
-                    <span className="text-green-300 text-sm font-medium">
-                      Linked to: {clientName || "Selected Client"}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="mt-3 flex items-center gap-2 bg-yellow-500/20 px-3 py-1.5 rounded-lg border border-yellow-400/30 w-fit">
-                    <FiAlertTriangle className="text-yellow-300" />
-                    <span className="text-yellow-300 text-sm font-medium">
-                      Please select a client before saving
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {isSaved && (
-              <div className="bg-green-500/20 border-2 border-green-400 text-white px-4 py-2 rounded-xl flex items-center gap-2 animate-pulse">
-                <FiCheckCircle /> <span>Saved!</span>
-              </div>
-            )}
-          </div>
-
-          {/* Manual client selection */}
-          {!urlBikeClientId && (
-            <div className="mt-6 bg-white/10 p-4 rounded-xl backdrop-blur-sm border border-white/20 transition-all duration-300 hover:bg-white/15">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                <div className="flex items-center gap-2 text-white">
-                  <FiUsers className="text-lg" />
-                  <span className="font-medium">Select Client:</span>
+          {!urlBikeClientId ? (
+            <div className="max-w-xl">
+              <FieldLabel
+                isDark={isDark}
+                icon={<FiUsers size={12} />}
+                label="Select client"
+              />
+              {loadingClients ? (
+                <div
+                  className={`flex h-11 items-center gap-2 rounded-xl border-2 px-3.5 text-[14px] font-semibold ${t.inner} ${t.muted}`}
+                >
+                  <FiLoader className="animate-spin" size={14} /> Loading
+                  clients…
                 </div>
-
-                {loadingClients ? (
-                  <div className="flex items-center gap-2 text-white">
-                    <FiLoader className="animate-spin" />
-                    <span>Loading clients...</span>
-                  </div>
-                ) : clientError ? (
-                  <div className="text-red-300 text-sm bg-red-500/20 px-3 py-1.5 rounded-lg">
-                    {clientError}
-                  </div>
-                ) : (
-                 <select
-                    value={bikeClientId}
-                    onChange={(e) => {
-                      const selected = clientList.find(
-                        (c) => c.id === Number(e.target.value)
-                      );
-                      setBikeClientId(selected?.id || "");
-                     setClientName(selected?.ownerName || "");
-                    }}
- 
-
-                    className="px-4 py-2 rounded-lg bg-white/20 text-white border border-white/30 w-full sm:w-auto focus:outline-none focus:ring-2 focus:ring-white/50 transition-all duration-300"
-                  >
-                    <option value="" className="bg-gray-800 text-white">Select Client</option>
-                    {clientList.length > 0 ? (
-                        clientList.map((c) => (
-                          <option key={c.id} value={c.id} className="bg-gray-800 text-white">
-                            {c.ownerName} ({c.bikeBrand} {c.bikeModel})
-                          </option>
-                        ))
-                      ) : (
-
-                      <option value="" disabled className="bg-gray-800 text-white">
-                        No clients available
+              ) : clientError ? (
+                <ErrorBanner message={clientError} />
+              ) : (
+                <select
+                  value={bikeClientId}
+                  onChange={(e) => {
+                    const selected = clientList.find(
+                      (c) => c.id === Number(e.target.value),
+                    );
+                    setBikeClientId(selected?.id || "");
+                    setClientName(selected?.ownerName || "");
+                  }}
+                  className={inputClass(isDark, "cursor-pointer")}
+                >
+                  <option value="">Select client</option>
+                  {clientList.length > 0 ? (
+                    clientList.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.ownerName} ({c.bikeBrand} {c.bikeModel})
                       </option>
-                    )}
-                  </select>
-                )}
+                    ))
+                  ) : (
+                    <option value="" disabled>
+                      No clients available
+                    </option>
+                  )}
+                </select>
+              )}
+              {!bikeClientId && !loadingClients && !clientError && (
+                <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-amber-600">
+                  <FiAlertTriangle size={12} /> Please select a client before
+                  saving.
+                </p>
+              )}
+            </div>
+          ) : (
+            <div
+              className={`flex items-center gap-3 rounded-xl border-2 p-3 ${t.inner}`}
+            >
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[14px] font-black ${t.chipNavy}`}
+              >
+                {(clientName || "C").charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">
+                  Linked to
+                </p>
+                <p className={`truncate text-[14px] font-black ${t.heading}`}>
+                  {clientName || "Selected client"}
+                </p>
               </div>
             </div>
           )}
-        </div>
+        </SectionCard>
 
-        {/* Upload or Camera */}
-        <div className={`rounded-2xl p-6 shadow-xl transition-all duration-300 hover:shadow-2xl ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center text-white">
-              <FiCamera />
-            </div>
-            <h2 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>Capture RC Document</h2>
-          </div>
-
+        {/* 02 capture */}
+        <SectionCard
+          isDark={isDark}
+          icon={FiCamera}
+          step="02"
+          title="Capture RC document"
+          subtitle="Upload a photo or use the camera"
+        >
           <OCRUploader
             isDark={isDark}
             onImageSelect={setSelectedImage}
@@ -448,43 +455,57 @@ const OCRScanner = () => {
             selectedImage={selectedImage}
             onReset={handleReset}
           />
-        </div>
+        </SectionCard>
 
-        {/* Progress Bar */}
+        {/* progress */}
         {ocrStatus !== "idle" && (
-          <div
-            className={`rounded-2xl p-6 shadow-xl transition-all duration-300 ${isDark ? "bg-blue-900/20" : "bg-blue-50"}`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <FiLoader className={`text-lg ${ocrStatus === "error" ? "text-red-500" : "text-blue-500"} ${ocrStatus !== "error" && ocrStatus !== "done" ? "animate-spin" : ""}`} />
-                <span className={`font-medium ${ocrStatus === "error" ? "text-red-500" : isDark ? "text-blue-300" : "text-blue-700"}`}>
-                  {ocrStatus}
-                </span>
-              </div>
-              <span className={`font-semibold ${isDark ? "text-blue-300" : "text-blue-700"}`}>
+          <div className={`rounded-2xl border-2 p-4 ${t.card}`}>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span
+                className={`flex items-center gap-2 text-[14px] font-bold ${failed ? "text-red-500" : t.heading}`}
+              >
+                {ocrStatus === "done" ? (
+                  <FiCheckCircle className="text-green-500" size={14} />
+                ) : (
+                  <FiLoader
+                    size={14}
+                    className={running ? "animate-spin" : ""}
+                  />
+                )}
+                {ocrStatus === "done" ? "Scan complete" : ocrStatus}
+              </span>
+              <span className={`text-[14px] font-black ${t.heading}`}>
                 {ocrProgress}%
               </span>
             </div>
-            <div className="w-full h-3 bg-gray-300 rounded-full overflow-hidden">
+            <div
+              className={`h-2 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-[#E2E8F0]"}`}
+            >
               <div
-                className={`h-full transition-all duration-500 ${ocrStatus === "error" ? "bg-gradient-to-r from-red-500 to-red-600" : "bg-gradient-to-r from-blue-500 to-blue-600"}`}
+                className={`h-full rounded-full transition-all duration-500 ${
+                  failed
+                    ? "bg-red-500"
+                    : ocrStatus === "done"
+                      ? "bg-green-500"
+                      : isDark
+                        ? "bg-white"
+                        : "bg-[#001F3F]"
+                }`}
                 style={{ width: `${ocrProgress}%` }}
               />
             </div>
           </div>
         )}
 
-        {/* Results */}
+        {/* 03 results */}
         {parsedData && (
-          <div className={`rounded-2xl p-6 shadow-xl transition-all duration-300 hover:shadow-2xl ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-r from-green-500 to-teal-500 flex items-center justify-center text-white">
-                <FiDatabase />
-              </div>
-              <h2 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>OCR Results</h2>
-            </div>
-
+          <SectionCard
+            isDark={isDark}
+            icon={FiDatabase}
+            step="03"
+            title="OCR results"
+            subtitle="Check, edit and save the extracted details"
+          >
             <OCRResults
               isDark={isDark}
               parsedData={parsedData}
@@ -495,181 +516,133 @@ const OCRScanner = () => {
               setEditedData={setEditedData}
               onSave={handleSave}
             />
-          </div>
+          </SectionCard>
         )}
 
-        {/* Debug Info */}
-        <div className={`rounded-2xl p-6 shadow-xl transition-all duration-300 hover:shadow-2xl ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center text-white">
-              <FiSettings />
-            </div>
-            <h2 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>Debug Information</h2>
-          </div>
-
-          <OCRDebugPanel isDark={isDark} debugInfo={debugInfo} />
-        </div>
-
-        {/* History */}
-        <div className={`rounded-2xl p-6 shadow-xl transition-all duration-300 hover:shadow-2xl ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center text-white">
-              <FiDatabase />
-            </div>
-            <h2 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>OCR History</h2>
-          </div>
-
-          <OCRHistory
+        <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
+          {/* debug */}
+          <SectionCard
             isDark={isDark}
-            historyData={historyData}
-            onDelete={async (id) => {
-              await deleteRecord(id);
-              const data = await loadHistory(bikeClientId);
-              setHistoryData(data);
-              toast.success("Record deleted successfully");
-            }}
-            onClear={async () => {
-              await clearHistory(bikeClientId);
-              setHistoryData([]);
-              toast.success("History cleared successfully");
-            }}
-          />
-        </div>
-
-        {/* Reset Button */}
-        <div className="flex justify-center">
-          <button
-            onClick={handleReset}
-            className="px-6 py-3 rounded-xl bg-gradient-to-r from-gray-600 to-gray-700 text-white flex items-center gap-2 transition-all duration-300 hover:shadow-lg hover:scale-105"
+            icon={FiSettings}
+            title="Scan quality"
+            subtitle="Confidence and extracted fields"
           >
-            <FiRefreshCw /> New Scan
-          </button>
+            <OCRDebugPanel isDark={isDark} debugInfo={debugInfo} />
+          </SectionCard>
+
+          {/* history */}
+          <SectionCard
+            isDark={isDark}
+            icon={FiFileText}
+            title="OCR history"
+            subtitle="Saved scans for this client"
+          >
+            <OCRHistory
+              isDark={isDark}
+              historyData={historyData}
+              onDelete={async (id) => {
+                await deleteRecord(id);
+                const data = await loadHistory(bikeClientId);
+                setHistoryData(data);
+                toast.success("Record deleted successfully");
+              }}
+              onClear={async () => {
+                await clearHistory(bikeClientId);
+                setHistoryData([]);
+                toast.success("History cleared successfully");
+              }}
+            />
+          </SectionCard>
         </div>
 
-        <div className={`text-center text-sm py-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-          <div className="flex items-center justify-center gap-2">
-            <FiUpload className="text-lg" />
-            <span>Powered by Tesseract.js — OCR processed locally, results stored in backend</span>
-          </div>
-        </div>
+        <p
+          className={`flex items-center justify-center gap-2 py-2 text-center text-[12px] font-medium ${t.muted}`}
+        >
+          <FiUpload size={12} /> Powered by Tesseract.js — OCR processed
+          locally, results stored in backend
+        </p>
       </div>
-      {showUpgrade && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn">
-          <div className={`relative max-w-md w-full transform transition-all duration-300 scale-100 animate-slideUp ${isDark ? "bg-gray-800 text-white" : "bg-white text-gray-900"}`}>
-            {/* Decorative element */}
-            <div className="absolute -top-12 left-1/2 transform -translate-x-1/2 w-24 h-24 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg">
-              <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
-              </svg>
-            </div>
 
-            <div className="pt-16 pb-6 px-8">
-              <h2 className="text-2xl font-bold text-center mb-2">Daily OCR Limit Reached</h2>
-
-              <div className={`my-6 p-4 rounded-lg ${isDark ? "bg-gray-700" : "bg-blue-50"}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <span className={`text-sm ${isDark ? "text-gray-300" : "text-gray-600"}`}>Current Plan</span>
-                  <span className="text-sm font-semibold">Basic</span>
-                </div>
-                <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2.5 mb-2">
-                  <div className="bg-gradient-to-r from-blue-500 to-blue-600 h-2.5 rounded-full" style={{ width: "100%" }}></div>
-                </div>
-                <p className={`text-xs ${isDark ? "text-gray-400" : "text-gray-500"}`}>10/10 scans used today</p>
-              </div>
-
-              <p className={`text-center mb-6 ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                Upgrade to <span className="font-semibold">Standard or Premium</span> for unlimited scanning and additional features.
-              </p>
-
-              {/* Feature comparison */}
-              <div className={`grid grid-cols-2 gap-4 mb-6 ${isDark ? "bg-gray-700" : "bg-gray-50"} rounded-lg p-4`}>
-                <div className="text-center">
-                  <h3 className="font-semibold mb-2 text-blue-600">Standard</h3>
-                  <ul className={`text-sm space-y-1 ${isDark ? "text-gray-300" : "text-gray-600"}`}>
-                    <li className="flex items-center justify-center">
-                      <svg className="w-4 h-4 mr-1 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"></path>
-                      </svg>
-                      Unlimited OCR
-                    </li>
-                    <li className="flex items-center justify-center">
-                      <svg className="w-4 h-4 mr-1 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"></path>
-                      </svg>
-                      Priority Support
-                    </li>
-                  </ul>
-                </div>
-                <div className="text-center">
-                  <h3 className="font-semibold mb-2 text-blue-600">Premium</h3>
-                  <ul className={`text-sm space-y-1 ${isDark ? "text-gray-300" : "text-gray-600"}`}>
-                    <li className="flex items-center justify-center">
-                      <svg className="w-4 h-4 mr-1 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"></path>
-                      </svg>
-                      All Standard
-                    </li>
-                    <li className="flex items-center justify-center">
-                      <svg className="w-4 h-4 mr-1 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"></path>
-                      </svg>
-                      Advanced Features
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-3">
-                <button
-                  onClick={() => setShowUpgrade(false)}
-                  className={`flex-1 px-4 py-3 rounded-lg font-medium transition-all duration-200 ${isDark ? "bg-gray-700 hover:bg-gray-600 text-white" : "bg-gray-200 hover:bg-gray-300 text-gray-800"}`}
-                >
-                  Maybe Later
-                </button>
-                <button
-                  onClick={() => (window.location.href = "/upgrade")}
-                  className="flex-1 px-4 py-3 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white font-medium shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200"
-                >
-                  Upgrade Now
-                </button>
-              </div>
-            </div>
-
-            {/* Close button */}
+      {/* daily limit */}
+      <Modal
+        isDark={isDark}
+        open={showUpgrade}
+        onClose={() => setShowUpgrade(false)}
+        icon={FiAlertTriangle}
+        title="Daily OCR limit reached"
+        subtitle="Basic plan · 10 scans per day"
+        maxW="max-w-md"
+        footer={
+          <div className="grid grid-cols-2 gap-2">
             <button
+              type="button"
               onClick={() => setShowUpgrade(false)}
-              className={`absolute top-4 right-4 rounded-full p-1 transition-colors duration-200 ${isDark ? "hover:bg-gray-700" : "hover:bg-gray-100"}`}
+              className={`${btnBase} h-11 border-2 ${t.btnGhost}`}
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
-              </svg>
+              Maybe later
+            </button>
+            <button
+              type="button"
+              onClick={() => (window.location.href = "/upgrade")}
+              className={`${btnBase} h-11 ${t.btnPrimary} shadow-xl`}
+            >
+              Upgrade now
             </button>
           </div>
+        }
+      >
+        <div className="space-y-4 p-4">
+          <div className={`rounded-xl border-2 p-3 ${t.inner}`}>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400">
+                Current plan
+              </span>
+              <span className={`text-[14px] font-black ${t.heading}`}>
+                Basic
+              </span>
+            </div>
+            <div
+              className={`h-2 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-[#E2E8F0]"}`}
+            >
+              <div className="h-full w-full rounded-full bg-red-500" />
+            </div>
+            <p className={`mt-1.5 text-[12px] font-semibold ${t.muted}`}>
+              10/10 scans used today
+            </p>
+          </div>
+
+          <p className={`text-[14px] ${t.body}`}>
+            Upgrade to <b className={t.heading}>Standard or Premium</b> for
+            unlimited scanning and additional features.
+          </p>
+
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              ["Standard", ["Unlimited OCR", "Priority support"]],
+              ["Premium", ["All Standard", "Advanced features"]],
+            ].map(([plan, feats]) => (
+              <div key={plan} className={`rounded-xl border-2 p-3 ${t.inner}`}>
+                <p
+                  className={`text-[12px] font-black uppercase tracking-[0.2em] ${t.heading}`}
+                >
+                  {plan}
+                </p>
+                <ul className={`mt-2 space-y-1 text-[12px] font-semibold ${t.body}`}>
+                  {feats.map((f) => (
+                    <li key={f} className="flex items-center gap-1.5">
+                      <FiCheckCircle className="text-green-500" size={12} />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
-      )}
-
-      <style jsx>{`
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  
-  @keyframes slideUp {
-    from { transform: translateY(20px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
-  }
-  
-  .animate-fadeIn {
-    animation: fadeIn 0.3s ease-out;
-  }
-  
-  .animate-slideUp {
-    animation: slideUp 0.3s ease-out;
-  }
-`}</style>
-
+      </Modal>
     </div>
   );
 };
+
 
 export default OCRScanner;

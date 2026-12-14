@@ -1,7 +1,8 @@
-// client/src/pages/details/components/OCRUploader.jsx
+// client/src/bikePages/OCRScanner/components/BikeOCRUploader.jsx
 import React, { useRef, useState } from "react";
 import { FiUpload, FiCamera, FiX } from "react-icons/fi";
 import CameraComponent from "./BikeCameraComponent.jsx";
+import { tk, btnBase } from "../../bikeUi";
 
 const OCRUploader = ({
   isDark,
@@ -10,6 +11,7 @@ const OCRUploader = ({
   selectedImage,
   onReset,
 }) => {
+  const t = tk(isDark);
   const fileInputRef = useRef(null);
   const [cameraOpen, setCameraOpen] = useState(false);
 
@@ -26,29 +28,30 @@ const OCRUploader = ({
   };
 
   return (
-    <div
-      className={`rounded-3xl border p-6 shadow-lg ${
-        isDark ? "border-gray-700 bg-gray-800" : "border-gray-200 bg-white"
-      }`}
-    >
+    <div>
       {/* If image already selected → show preview */}
       {selectedImage ? (
-        <div className="relative rounded-xl overflow-hidden">
+        <div
+          className={`relative overflow-hidden rounded-xl border-2 ${t.inner}`}
+        >
           <img
             src={selectedImage}
             alt="Preview"
-            className="w-full h-80 object-contain"
+            className="h-80 w-full object-contain"
           />
           <button
+            type="button"
             onClick={onReset}
-            className="absolute top-4 right-4 bg-red-500 hover:bg-red-600 text-white rounded-full p-2"
+            aria-label="Remove image"
+            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-xl bg-red-600 text-white shadow-lg hover:bg-red-700"
           >
-            <FiX />
+            <FiX size={16} />
           </button>
         </div>
       ) : cameraOpen ? (
         /* Camera Mode */
         <CameraComponent
+          isDark={isDark}
           onCapture={(img) => {
             setCameraOpen(false);
             onImageSelect(img);
@@ -60,48 +63,52 @@ const OCRUploader = ({
         /* Upload UI + Camera Button */
         <div
           onClick={() => fileInputRef.current.click()}
-          className={`border-dashed border-2 rounded-2xl p-12 text-center cursor-pointer transition-all ${
+          className={`cursor-pointer rounded-xl border-2 border-dashed px-4 py-10 text-center transition ${
             isDark
-              ? "border-gray-600 bg-gray-700/30 hover:bg-gray-700/50 hover:border-blue-500"
-              : "border-gray-300 bg-gray-50 hover:bg-blue-50 hover:border-blue-500"
+              ? "border-white/10 bg-white/5 hover:border-white/40"
+              : "border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#001F3F]"
           }`}
         >
-          <div className="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center shadow-lg">
-            <FiUpload className="text-white" size={32} />
+          <div
+            className={`mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl shadow-lg ${t.chipNavy}`}
+          >
+            <FiUpload size={22} />
           </div>
 
           <h3
-            className={`text-xl font-bold mb-2 ${
-              isDark ? "text-gray-100" : "text-gray-800"
-            }`}
+            className={`text-[16px] font-black uppercase tracking-tight ${t.heading}`}
           >
-            Upload RC Document
+            Upload RC document
           </h3>
+          <p className={`mt-1 text-[12px] font-semibold ${t.muted}`}>
+            JPG / PNG
+          </p>
 
+          <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
+            {/* Upload Button */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                fileInputRef.current.click();
+              }}
+              className={`${btnBase} h-10 px-5 ${t.btnPrimary} shadow-lg`}
+            >
+              <FiUpload size={14} /> Browse file
+            </button>
 
-          <p className="text-gray-400 mb-4">(JPG / PNG)</p>
-
-          {/* Upload Button */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              fileInputRef.current.click();
-            }}
-            className="mt-4 px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700"
-          >
-            Browse File
-          </button>
-
-          {/* Camera Button */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setCameraOpen(true);
-            }}
-            className="mt-4 ml-3 px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 flex items-center gap-2"
-          >
-            <FiCamera size={18} /> Use Camera
-          </button>
+            {/* Camera Button */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCameraOpen(true);
+              }}
+              className={`${btnBase} h-10 border-2 px-5 ${t.btnGhost} ${isDark ? "" : "bg-white"}`}
+            >
+              <FiCamera size={14} /> Use camera
+            </button>
+          </div>
         </div>
       )}
 

@@ -18,16 +18,17 @@ import {
   formatTime,
   relativeLabel,
 } from "./reminderUtils";
+import { Plate, tk } from "../bikeUi";
 
 export default function BikeReminderCard({ reminder, onEdit, onDelete }) {
   const { isDark } = useTheme();
+  const t = tk(isDark);
   const bike = reminder.bike || {};
   const bucket = bucketOf(reminder.serviceDate);
   const style = BUCKET_STYLE[bucket];
   const time = formatTime(reminder.serviceDate);
   const { d15, d7 } = alertDatesFor(reminder.serviceDate);
 
-  const muted = isDark ? "text-gray-400" : "text-gray-500";
   const initials = (bike.ownerName || "?")
     .split(" ")
     .map((w) => w[0])
@@ -38,116 +39,119 @@ export default function BikeReminderCard({ reminder, onEdit, onDelete }) {
   const AlertPill = ({ label, date, sent }) => (
     <span
       title={sent ? "Sent to customer" : "Not sent yet"}
-      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] ${
+      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[12px] font-bold ${
         sent
-          ? isDark
-            ? "bg-emerald-500/10 text-emerald-300"
-            : "bg-emerald-50 text-emerald-700"
-          : isDark
-            ? "bg-white/5 text-gray-400"
-            : "bg-gray-100 text-gray-500"
+          ? "border-green-500/30 bg-green-500/10 text-green-600"
+          : `${t.inner} ${t.muted}`
       }`}
     >
-      {sent ? <FiCheckCircle size={11} /> : <FiCircle size={11} />}
+      {sent ? <FiCheckCircle size={12} /> : <FiCircle size={12} />}
       {label} · {formatDate(date).replace(/ \d{4}$/, "")}
     </span>
   );
 
+  const iconBtn = `flex h-8 w-8 items-center justify-center rounded-lg border-2 transition`;
+
   return (
     <div
-      className={`rounded-lg border p-3.5 transition sm:p-4 ${
-        isDark
-          ? "border-gray-700 bg-gray-800 hover:border-gray-600"
-          : "border-gray-200 bg-white hover:border-gray-300"
-      } ${bucket === "past" ? "opacity-80" : ""}`}
+      className={`flex flex-col rounded-2xl border-2 p-3 transition-all duration-300 hover:-translate-y-0.5 sm:p-4 ${t.card} ${
+        isDark ? "" : "hover:border-[#001F3F]"
+      } ${bucket === "past" ? "!border-red-500/30" : ""}`}
     >
       <div className="flex items-start gap-3">
         {/* Avatar */}
         <div
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${
-            isDark ? "bg-blue-500/15 text-blue-300" : "bg-blue-50 text-blue-700"
-          }`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[14px] font-black ${t.chipNavy}`}
         >
           {initials}
         </div>
 
         {/* Main */}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="truncate text-[14px] font-semibold">
+          <div className="flex items-start justify-between gap-2">
+            <p className={`truncate text-[14px] font-black ${t.heading}`}>
               {bike.ownerName || "Unknown customer"}
             </p>
             <span
-              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-medium ring-1 ring-inset ${isDark ? style.dark : style.light}`}
+              className={`shrink-0 rounded-full border px-2 py-px text-[12px] font-bold ${isDark ? style.dark : style.light}`}
             >
               {style.label}
             </span>
           </div>
-
-          <p className={`mt-0.5 truncate text-[12px] ${muted}`}>
+          <p className={`truncate text-[12px] font-semibold ${t.muted}`}>
             {[bike.bikeBrand, bike.bikeModel].filter(Boolean).join(" ") ||
               "Bike"}
-            {bike.regNumber ? ` · ${bike.regNumber}` : ""}
-            {bike.phone && (
-              <>
-                {" · "}
-                <a
-                  href={`tel:${bike.phone}`}
-                  className="inline-flex items-center gap-0.5 hover:underline"
-                >
-                  <FiPhone size={11} /> {bike.phone}
-                </a>
-              </>
-            )}
           </p>
-
-          {reminder.note && (
-            <p
-              className={`mt-2 line-clamp-2 text-[14px] ${isDark ? "text-gray-300" : "text-gray-700"}`}
-            >
-              {reminder.note}
-            </p>
-          )}
-
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <span
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-medium ${isDark ? "bg-gray-900 text-gray-200" : "bg-gray-100 text-gray-700"}`}
-            >
-              <FiCalendar size={11} /> {formatDate(reminder.serviceDate)}
-            </span>
-            {time && (
-              <span
-                className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] ${isDark ? "bg-gray-900 text-gray-300" : "bg-gray-100 text-gray-600"}`}
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <Plate value={bike.regNumber} size="sm" />
+            {bike.phone && (
+              <a
+                href={`tel:${bike.phone}`}
+                className={`inline-flex items-center gap-1 text-[12px] font-medium ${t.body} hover:underline`}
               >
-                <FiClock size={11} /> {time}
-              </span>
+                <FiPhone size={12} className="text-slate-400" /> {bike.phone}
+              </a>
             )}
-            <span className={`text-[12px] ${muted}`}>
-              {relativeLabel(reminder.serviceDate)}
-            </span>
-          </div>
-
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <AlertPill label="15-day" date={d15} sent={reminder.sent15} />
-            <AlertPill label="7-day" date={d7} sent={reminder.sent7} />
           </div>
         </div>
+      </div>
 
-        {/* Actions */}
-        <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
+      {reminder.note && (
+        <p
+          className={`mt-3 line-clamp-2 rounded-xl border-2 px-3 py-2 text-[14px] ${t.inner} ${t.body}`}
+        >
+          {reminder.note}
+        </p>
+      )}
+
+      <div
+        className={`mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border-2 px-3 py-2 ${t.inner}`}
+      >
+        <span
+          className={`inline-flex items-center gap-1 text-[14px] font-black ${t.heading}`}
+        >
+          <FiCalendar size={12} className="text-slate-400" />{" "}
+          {formatDate(reminder.serviceDate)}
+        </span>
+        {time && (
+          <span
+            className={`inline-flex items-center gap-1 text-[12px] font-bold ${t.body}`}
+          >
+            <FiClock size={12} className="text-slate-400" /> {time}
+          </span>
+        )}
+        <span
+          className={`ml-auto text-[12px] font-bold ${bucket === "past" ? "text-red-500" : t.muted}`}
+        >
+          {relativeLabel(reminder.serviceDate)}
+        </span>
+      </div>
+
+      <div
+        className={`mt-3 flex items-center justify-between gap-2 border-t-2 pt-3 ${t.line}`}
+      >
+        <div className="flex flex-wrap gap-1.5">
+          <AlertPill label="15-day" date={d15} sent={reminder.sent15} />
+          <AlertPill label="7-day" date={d7} sent={reminder.sent7} />
+        </div>
+        <div className="flex shrink-0 gap-1.5">
           <button
+            type="button"
             onClick={() => onEdit(reminder)}
             title="Edit"
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-md border ${isDark ? "border-gray-600 text-gray-300 hover:bg-gray-700" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}
+            aria-label="Edit reminder"
+            className={`${iconBtn} ${t.btnGhost}`}
           >
-            <FiEdit2 size={13} />
+            <FiEdit2 size={14} />
           </button>
           <button
+            type="button"
             onClick={() => onDelete(reminder)}
             title="Delete"
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-md border ${isDark ? "border-gray-600 text-rose-300 hover:bg-rose-500/10" : "border-gray-200 text-rose-600 hover:bg-rose-50"}`}
+            aria-label="Delete reminder"
+            className={`${iconBtn} border-red-500/30 text-red-500 hover:bg-red-500/10`}
           >
-            <FiTrash2 size={13} />
+            <FiTrash2 size={14} />
           </button>
         </div>
       </div>

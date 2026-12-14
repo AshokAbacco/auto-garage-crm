@@ -1,5 +1,21 @@
 import React, { useState } from "react";
-import { X, User, Mail, Phone, MapPin, IndianRupee, Briefcase } from "lucide-react";
+import {
+  FiX,
+  FiUser,
+  FiMail,
+  FiPhone,
+  FiMapPin,
+  FiBriefcase,
+  FiUserPlus,
+} from "react-icons/fi";
+import { FaRupeeSign } from "react-icons/fa";
+import {
+  FieldLabel,
+  tk,
+  btnBase,
+  inputClass,
+  textAreaClass,
+} from "../bikeUi";
 
 const AddEditStaffModal = ({ staff, staffList = [], onClose, onSave, isDark }) => {
   const [formData, setFormData] = useState({
@@ -37,212 +53,152 @@ const handleSubmit = (e) => {
 };
 
 
+  const t = tk(isDark);
+  const input = inputClass(isDark);
+
   return (
-    <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-50 p-4"
-      style={{ animation: "fadeIn 0.3s ease-out" }}
-    >
-      <div
-        className={`rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl transition-all duration-300 ${
-          isDark ? "bg-gradient-to-br from-gray-800 to-gray-900" : "bg-white"
-        }`}
-        style={{ animation: "slideUp 0.3s ease-out" }}
+    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-[#000814]/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <form
+        onSubmit={handleSubmit}
+        className={`flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border-2 sm:rounded-2xl ${t.card}`}
       >
         {/* Header */}
         <div
-          className={`sticky top-0 z-10 backdrop-blur-xl border-b px-6 py-5 flex items-center justify-between ${
-            isDark ? "bg-gray-800/90 border-gray-700" : "bg-white/90 border-gray-200"
-          }`}
+          className={`flex items-center gap-3 border-b-2 px-4 py-3 ${t.cardHead}`}
         >
-          <div>
+          <div
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${t.chipNavy}`}
+          >
+            <FiUserPlus size={14} />
+          </div>
+          <div className="min-w-0 flex-1">
             <h3
-              className={`text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent`}
+              className={`truncate text-[14px] font-black uppercase tracking-tight ${t.heading}`}
             >
-              {staff ? "Edit Staff Member" : "Add New Staff Member"}
+              {staff ? "Edit staff member" : "Add new staff member"}
             </h3>
-            <p className={`text-sm mt-1 ${isDark ? "text-gray-400" : "text-gray-600"}`}>
+            <p className={`truncate text-[12px] ${t.muted}`}>
               {staff ? "Update employee information" : "Add a new team member"}
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className={`p-2 rounded-xl transition-all duration-300 hover:scale-110 hover:rotate-90 active:scale-95 ${
-              isDark ? "text-gray-400 hover:bg-gray-700" : "text-gray-500 hover:bg-gray-100"
-            }`}
+            aria-label="Close"
+            className={`flex h-8 w-8 items-center justify-center rounded-xl border-2 ${t.btnGhost}`}
           >
-            <X size={24} />
+            <FiX size={14} />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* Name */}
-            <div className="group">
-              <label className={`block text-sm font-semibold mb-2 flex items-center gap-2 ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                <User size={16} className="text-blue-500" />
-                Full Name *
-              </label>
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <FieldLabel isDark={isDark} icon={<FiUser size={12} />} label="Full name" required />
               <input
                 type="text"
                 required
                 value={formData.name}
                 onChange={(e) => handleChange("name", e.target.value)}
-                className={`w-full border-2 rounded-xl px-4 py-3 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 ${
-                  isDark
-                    ? "bg-gray-900/50 border-gray-700 text-white placeholder-gray-500 focus:bg-gray-900"
-                    : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:bg-white"
-                }`}
+                className={input}
                 placeholder="Enter full name"
               />
             </div>
 
-            {/* Role */}
-            <div className="group">
-              <label className={`block text-sm font-semibold mb-2 flex items-center gap-2 ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                <Briefcase size={16} className="text-purple-500" />
-                Role *
-              </label>
+            <div>
+              <FieldLabel isDark={isDark} icon={<FiBriefcase size={12} />} label="Role" required />
               <input
                 type="text"
                 required
                 value={formData.role}
                 onChange={(e) => handleChange("role", e.target.value)}
-                className={`w-full border-2 rounded-xl px-4 py-3 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 ${
-                  isDark
-                    ? "bg-gray-900/50 border-gray-700 text-white placeholder-gray-500 focus:bg-gray-900"
-                    : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:bg-white"
-                }`}
-                placeholder="e.g., Mechanic, Manager"
+                className={input}
+                placeholder="e.g. Mechanic, Manager"
               />
             </div>
 
-            {/* Email */}
-            <div className="group">
-              <label className={`block text-sm font-semibold mb-2 flex items-center gap-2 ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                <Mail size={16} className="text-emerald-500" />
-                Email
-              </label>
+            <div>
+              <FieldLabel isDark={isDark} icon={<FiMail size={12} />} label="Email" />
               <input
                 type="email"
                 value={formData.email}
                 onChange={(e) => handleChange("email", e.target.value)}
-                className={`w-full border-2 rounded-xl px-4 py-3 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 ${
-                  isDark
-                    ? "bg-gray-900/50 border-gray-700 text-white placeholder-gray-500 focus:bg-gray-900"
-                    : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:bg-white"
-                }`}
+                className={input}
                 placeholder="email@example.com"
               />
             </div>
 
-            {/* Phone */}
-            <div className="group">
-              <label className={`block text-sm font-semibold mb-2 flex items-center gap-2 ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                <Phone size={16} className="text-orange-500" />
-                Phone Number
-              </label>
+            <div>
+              <FieldLabel isDark={isDark} icon={<FiPhone size={12} />} label="Phone number" />
               <input
                 type="tel"
                 value={formData.phone}
                 onChange={(e) => handleChange("phone", e.target.value)}
-                className={`w-full border-2 rounded-xl px-4 py-3 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 ${
-                  isDark
-                    ? "bg-gray-900/50 border-gray-700 text-white placeholder-gray-500 focus:bg-gray-900"
-                    : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:bg-white"
-                }`}
+                className={input}
                 placeholder="+91 XXXXX XXXXX"
               />
             </div>
 
-            {/* Annual Salary */}
-            <div className="md:col-span-2 group">
-              <label className={`block text-sm font-semibold mb-2 flex items-center gap-2 ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                <IndianRupee size={16} className="text-green-500" />
-                Annual Salary (₹) *
-              </label>
-              <input
-                type="number"
-                required
-                value={formData.annualSalary}
-                onChange={(e) => handleChange("annualSalary", e.target.value)}
-                className={`w-full border-2 rounded-xl px-4 py-3 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500/50 focus:border-green-500 ${
-                  isDark
-                    ? "bg-gray-900/50 border-gray-700 text-white placeholder-gray-500 focus:bg-gray-900"
-                    : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:bg-white"
-                }`}
-                placeholder="Enter annual salary"
-              />
-              <div
-                className={`mt-2 p-3 rounded-lg ${
-                  isDark ? "bg-green-500/10 text-green-400" : "bg-green-50 text-green-700"
-                }`}
-              >
-                <p className="text-sm font-medium">
-                  Monthly: ₹
-                  {formData.annualSalary
-                    ? (formData.annualSalary / 12).toLocaleString("en-IN", {
-                        maximumFractionDigits: 0,
-                      })
-                    : "0"}
-                </p>
+            <div className="md:col-span-2">
+              <FieldLabel isDark={isDark} icon={<FaRupeeSign size={12} />} label="Annual salary (₹)" required />
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_200px]">
+                <input
+                  type="number"
+                  required
+                  value={formData.annualSalary}
+                  onChange={(e) => handleChange("annualSalary", e.target.value)}
+                  className={input}
+                  placeholder="Enter annual salary"
+                />
+                <div
+                  className={`flex h-11 items-center justify-between gap-2 rounded-xl border-2 px-3 ${t.inner}`}
+                >
+                  <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400">
+                    Monthly
+                  </span>
+                  <span className={`text-[14px] font-black ${t.heading}`}>
+                    ₹
+                    {formData.annualSalary
+                      ? (formData.annualSalary / 12).toLocaleString("en-IN", {
+                          maximumFractionDigits: 0,
+                        })
+                      : "0"}
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Address */}
-            <div className="md:col-span-2 group">
-              <label className={`block text-sm font-semibold mb-2 flex items-center gap-2 ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                <MapPin size={16} className="text-red-500" />
-                Address
-              </label>
+            <div className="md:col-span-2">
+              <FieldLabel isDark={isDark} icon={<FiMapPin size={12} />} label="Address" />
               <textarea
                 rows={3}
                 value={formData.address}
                 onChange={(e) => handleChange("address", e.target.value)}
-                className={`w-full border-2 rounded-xl px-4 py-3 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-red-500 resize-none ${
-                  isDark
-                    ? "bg-gray-900/50 border-gray-700 text-white placeholder-gray-500 focus:bg-gray-900"
-                    : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:bg-white"
-                }`}
+                className={textAreaClass(isDark)}
                 placeholder="Enter complete address"
               />
             </div>
           </div>
+        </div>
 
-          {/* Buttons */}
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className={`flex-1 px-6 py-3.5 border-2 rounded-xl font-semibold transition-all duration-300 hover:scale-105 active:scale-95 ${
-                isDark
-                  ? "border-gray-700 text-gray-300 hover:bg-gray-800"
-                  : "border-gray-300 text-gray-700 hover:bg-gray-50"
-              }`}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="group relative flex-1 px-6 py-3.5 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-semibold overflow-hidden shadow-lg hover:shadow-2xl hover:shadow-blue-500/50 hover:scale-105 active:scale-95 transition-all duration-300"
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700"></div>
-              <span className="relative">{staff ? "Update Staff" : "Add Staff"}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <style jsx>{`
-        @keyframes fadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes slideUp {
-          from { opacity: 0; transform: translateY(20px) scale(0.95); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-      `}</style>
+        {/* Buttons */}
+        <div className={`grid grid-cols-2 gap-2 border-t-2 p-3 sm:p-4 ${t.line}`}>
+          <button
+            type="button"
+            onClick={onClose}
+            className={`${btnBase} h-11 border-2 ${t.btnGhost}`}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className={`${btnBase} h-11 ${t.btnPrimary} shadow-xl`}
+          >
+            {staff ? "Update staff" : "Add staff"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 };

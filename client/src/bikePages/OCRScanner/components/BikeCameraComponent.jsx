@@ -1,8 +1,10 @@
 // client/src/pages/details/components/CameraComponent.jsx
 import React, { useRef, useState, useEffect } from "react";
 import { FiCamera, FiX, FiRefreshCw, FiZap } from "react-icons/fi";
+import { tk, btnBase } from "../../bikeUi";
 
-const CameraComponent = ({ onCapture, onStop }) => {
+const CameraComponent = ({ onCapture, onStop, isDark }) => {
+    const t = tk(isDark);
     const videoRef = useRef(null);
     const [stream, setStream] = useState(null);
     const [cameraActive, setCameraActive] = useState(false);
@@ -96,62 +98,65 @@ const CameraComponent = ({ onCapture, onStop }) => {
     }, []);
 
     return (
-        <div className="relative w-full max-w-2xl mx-auto">
+        <div className="relative mx-auto w-full max-w-2xl">
             {/* Video Stream */}
-            <div className="relative rounded-2xl overflow-hidden bg-black">
+            <div className="relative overflow-hidden rounded-xl border-2 border-[#001F3F] bg-[#000814]">
                 <video
                     ref={videoRef}
                     autoPlay
                     playsInline
                     muted
-                    className="w-full h-80 object-cover rounded-2xl"
+                    className="h-80 w-full object-cover"
                 />
                 {/* Frame Overlay */}
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="border-4 border-white border-dashed rounded-2xl w-5/6 h-5/6 flex items-center justify-center">
-                        <div className="bg-black/50 backdrop-blur-sm px-4 py-2 rounded-xl">
-                            <span className="text-white text-sm font-semibold">
-                                Position document here
-                            </span>
-                        </div>
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <div className="flex h-5/6 w-5/6 items-center justify-center rounded-xl border-2 border-dashed border-white/80">
+                        <span className="rounded-lg bg-[#000814]/70 px-3 py-1.5 text-[12px] font-black uppercase tracking-wider text-white backdrop-blur">
+                            Position document here
+                        </span>
                     </div>
                 </div>
             </div>
 
             {/* Control Buttons */}
-            <div className="flex justify-center gap-3 mt-4 flex-wrap">
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:justify-center">
                 <button
+                    type="button"
                     onClick={captureImage}
-                    className="px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-xl font-bold flex items-center gap-2"
+                    className={`${btnBase} h-10 px-5 ${t.btnPrimary} shadow-lg`}
                 >
-                    <FiCamera size={18} /> Capture
+                    <FiCamera size={14} /> Capture
                 </button>
 
                 <button
+                    type="button"
                     onClick={switchCamera}
-                    className="px-5 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-xl flex items-center gap-2"
+                    className={`${btnBase} h-10 border-2 px-4 ${t.btnGhost}`}
                 >
-                    <FiRefreshCw size={18} /> Flip
+                    <FiRefreshCw size={14} /> Flip
                 </button>
 
                 <button
+                    type="button"
                     onClick={toggleTorch}
-                    className={`px-5 py-3 rounded-xl flex items-center gap-2 ${torchEnabled
-                            ? "bg-yellow-500 hover:bg-yellow-600 text-white"
-                            : "bg-gray-200 hover:bg-gray-300 text-gray-700"
-                        }`}
+                    className={`${btnBase} h-10 border-2 px-4 ${
+                        torchEnabled
+                            ? "border-amber-500/40 bg-amber-500/10 text-amber-600"
+                            : t.btnGhost
+                    }`}
                 >
-                    <FiZap size={18} /> {torchEnabled ? "Torch On" : "Torch Off"}
+                    <FiZap size={14} /> {torchEnabled ? "Torch on" : "Torch off"}
                 </button>
 
                 <button
+                    type="button"
                     onClick={() => {
                         stopCamera();
                         onStop?.();
                     }}
-                    className="px-5 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl flex items-center gap-2"
+                    className={`${btnBase} h-10 border-2 border-red-500/30 px-4 text-red-500 hover:bg-red-500/10`}
                 >
-                    <FiX size={18} /> Stop
+                    <FiX size={14} /> Stop
                 </button>
             </div>
         </div>

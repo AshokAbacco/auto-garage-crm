@@ -1,3 +1,4 @@
+// src/client/src/payment/PaymentModal.jsx
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -240,6 +241,8 @@ const PaymentModal = ({
         // 🆕 region / month-count pricing — the server recomputes the amount
         // from this selection and never trusts the displayed total.
         ...(pricingSelection ? { pricing: pricingSelection } : {}),
+        // 🆕 paid-upfront plans (in-app upgrade page) – no free trial
+        ...(pricingSelection && plan?.freeTrial === false ? { skipTrial: true } : {}),
         months: subscription.months,
         totalAmount: subscription.total,
         customer: {

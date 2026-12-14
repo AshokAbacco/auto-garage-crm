@@ -77,27 +77,27 @@ export const alertDatesFor = (serviceDate) => {
 export const BUCKET_STYLE = {
   past: {
     label: "Overdue",
-    light: "bg-rose-50 text-rose-700 ring-rose-600/20",
-    dark: "bg-rose-500/10 text-rose-300 ring-rose-400/20",
+    light: "bg-red-500/10 text-red-500 border-red-500/30",
+    dark: "bg-red-500/10 text-red-400 border-red-500/30",
   },
   today: {
     label: "Today",
-    light: "bg-amber-50 text-amber-700 ring-amber-600/20",
-    dark: "bg-amber-500/10 text-amber-300 ring-amber-400/20",
+    light: "bg-amber-500/10 text-amber-600 border-amber-500/30",
+    dark: "bg-amber-500/10 text-amber-400 border-amber-500/30",
   },
   tomorrow: {
     label: "Tomorrow",
-    light: "bg-blue-50 text-blue-700 ring-blue-600/20",
-    dark: "bg-blue-500/10 text-blue-300 ring-blue-400/20",
+    light: "bg-blue-500/10 text-blue-600 border-blue-500/30",
+    dark: "bg-blue-500/10 text-blue-300 border-blue-500/30",
   },
   week: {
     label: "This week",
-    light: "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
-    dark: "bg-indigo-500/10 text-indigo-300 ring-indigo-400/20",
+    light: "bg-indigo-500/10 text-indigo-600 border-indigo-500/30",
+    dark: "bg-indigo-500/10 text-indigo-300 border-indigo-500/30",
   },
   later: {
     label: "Upcoming",
-    light: "bg-slate-100 text-slate-700 ring-slate-500/20",
-    dark: "bg-white/5 text-slate-300 ring-white/10",
+    light: "bg-slate-500/10 text-slate-600 border-slate-500/30",
+    dark: "bg-white/5 text-slate-300 border-white/10",
   },
 };

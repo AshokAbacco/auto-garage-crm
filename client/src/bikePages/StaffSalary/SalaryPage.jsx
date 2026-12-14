@@ -2,23 +2,31 @@
 import React, { useState, useEffect } from "react";
 import { useTheme } from "../../contexts/ThemeContext";
 import {
-  Search,
-  History,
-  Edit2,
-  Trash2,
-  Calendar,
-  Users,
-  CheckCircle,
-  Clock,
-  IndianRupee,
-  Sparkles,
-  Wallet,
-} from "lucide-react";
+  FiEdit,
+  FiTrash2,
+  FiCalendar,
+  FiUsers,
+  FiCheckCircle,
+  FiClock,
+  FiFileText,
+  FiPlus,
+} from "react-icons/fi";
+import { FaRupeeSign } from "react-icons/fa";
 import { Toaster, toast } from "react-hot-toast";
 import api from "../../utils/axiosInstance";
 import AddSalaryModal from "./AddStaff";
 import SalaryHistoryModal from "./SalaryHistory";
 import PayslipModal from "./Components/PayslipModal";
+import {
+  PageHeading,
+  SearchBox,
+  StatCard,
+  EmptyState,
+  ConfirmDialog,
+  tk,
+  btnBase,
+  statusClass,
+} from "../bikeUi";
 
 const DAYS_IN_YEAR = 365;
 
@@ -50,6 +58,8 @@ const SalaryManagement = () => {
   const [showPayslip, setShowPayslip] = useState(false);
   const [payslipSalary, setPayslipSalary] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
+  // { type: "pay" | "delete", salary } – asked in the ConfirmDialog
+  const [confirm, setConfirm] = useState(null);
 
   useEffect(() => {
     fetchSalaries();
@@ -84,7 +94,6 @@ const SalaryManagement = () => {
   };
 
   const handlePaySalary = async (salaryId) => {
-    if (!window.confirm("Are you sure you want to mark this salary as paid?")) return;
     try {
       await api.post(`/api/bike-staff-salary/${salaryId}/pay`);
       toast.success("Salary marked as paid successfully");
@@ -94,8 +103,8 @@ const SalaryManagement = () => {
     }
   };
 
+  // eslint-disable-next-line no-unused-vars
   const handleDeleteSalary = async (salaryId, staffName) => {
-    if (!window.confirm(`Are you sure you want to delete salary record for ${staffName}?`)) return;
     try {
       await api.delete(`/api/bike-staff-salary/${salaryId}`);
       toast.success("Salary record deleted successfully");
@@ -113,293 +122,257 @@ const SalaryManagement = () => {
   const paidCount = salaries.filter((s) => s.status === "paid").length;
   const totalExpense = salaries.reduce((sum, s) => sum + calculateNetSalary(s), 0);
 
-  return (
-    <div className="p-4 md:p-6 space-y-6">
-      <Toaster position="top-right" />
+  const t = tk(isDark);
+  const iconBtn = `flex h-8 w-8 items-center justify-center rounded-lg border-2 transition`;
+  const statusPill = (s) => (
+    <span
+      className={`inline-block rounded-full border px-2.5 py-0.5 text-[12px] font-bold ${statusClass(s.status === "paid" ? "paid" : "pending")}`}
+    >
+      {s.status === "paid" ? "Paid" : "Pending"}
+    </span>
+  );
 
-      {/* Header */}
-      <div style={{ animation: "slideDown 0.5s ease-out" }}>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-clip-text text-transparent flex items-center gap-3">
-              <Sparkles className="text-blue-500" size={32} />
-              Salary Management
-            </h1>
-            <p className={`text-sm mt-2 ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-              Process and track employee compensation
-            </p>
-          </div>
-          <button
-            onClick={() => {
-              setSelectedSalary(null);
-              setShowAddModal(true);
-            }}
-            className={`group relative px-6 py-3 rounded-xl font-semibold shadow-lg overflow-hidden transition-all duration-300 hover:scale-105 hover:shadow-2xl active:scale-95 ${
-              isDark
-                ? "bg-blue-600 text-white hover:shadow-blue-500/50"
-                : "bg-blue-600 text-white hover:shadow-blue-400/50"
-            }`}
-          >
-            <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700"></div>
-            <span className="relative flex items-center gap-2">
-              <IndianRupee size={20} className="group-hover:rotate-12 transition-transform duration-300" />
-              Add Salary Entry
-            </span>
-          </button>
-        </div>
-      </div>
+  const actions = (s) => (
+    <div className="flex items-center justify-end gap-1.5">
+      <button
+        type="button"
+        onClick={() => {
+          setSelectedSalary(s);
+          setShowHistoryModal(true);
+        }}
+        className={`${iconBtn} ${t.btnGhost}`}
+        title="View history"
+      >
+        <FiClock size={14} />
+      </button>
+      {s.status === "pending" && (
+        <button
+          type="button"
+          onClick={() => setConfirm({ type: "pay", salary: s })}
+          className={`${iconBtn} border-green-500/30 text-green-600 hover:bg-green-500/10`}
+          title="Mark as paid"
+        >
+          <FiCheckCircle size={14} />
+        </button>
+      )}
+      {s.status === "paid" && (
+        <button
+          type="button"
+          onClick={() => onViewPayslip(s)}
+          className={`${iconBtn} ${t.btnGhost}`}
+          title="View payslip"
+        >
+          <FiFileText size={14} />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => {
+          setSelectedSalary(s);
+          setShowAddModal(true);
+        }}
+        className={`${iconBtn} ${t.btnGhost}`}
+        title="Edit"
+      >
+        <FiEdit size={14} />
+      </button>
+      <button
+        type="button"
+        onClick={() => setConfirm({ type: "delete", salary: s })}
+        className={`${iconBtn} border-red-500/30 text-red-500 hover:bg-red-500/10`}
+        title="Delete"
+      >
+        <FiTrash2 size={14} />
+      </button>
+    </div>
+  );
+
+  const addBtn = (
+    <button
+      type="button"
+      onClick={() => {
+        setSelectedSalary(null);
+        setShowAddModal(true);
+      }}
+      className={`${btnBase} h-10 px-4 ${t.btnPrimary} shadow-lg`}
+    >
+      <FiPlus size={14} /> Add salary entry
+    </button>
+  );
+
+  return (
+    <div className="space-y-4 sm:space-y-5">
+      <Toaster
+        position="top-right"
+        toastOptions={{ style: { fontSize: 14 } }}
+      />
+
+      <PageHeading
+        isDark={isDark}
+        badge="Payroll"
+        title="Salary"
+        accent="management."
+        subtitle="Process and track employee compensation."
+        right={addBtn}
+      />
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={<Users size={22} />} label="Total Entries" value={salaries.length} color="blue" isDark={isDark} />
-        <StatCard icon={<Clock size={22} />} label="Pending Payments" value={pendingCount} color="orange" isDark={isDark} />
-        <StatCard icon={<CheckCircle size={22} />} label="Paid" value={paidCount} color="green" isDark={isDark} />
-        <StatCard icon={<Wallet size={22} />} label="Total Expense" value={`₹${totalExpense.toLocaleString()}`} color="emerald" isDark={isDark} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard
+          title="Total entries"
+          value={salaries.length}
+          icon={FiUsers}
+          isDark={isDark}
+        />
+        <StatCard
+          title="Pending payments"
+          value={pendingCount}
+          icon={FiClock}
+          tone="amber"
+          isDark={isDark}
+        />
+        <StatCard
+          title="Paid"
+          value={paidCount}
+          icon={FiCheckCircle}
+          tone="green"
+          isDark={isDark}
+        />
+        <StatCard
+          title="Total expense"
+          value={totalExpense.toLocaleString()}
+          icon={FaRupeeSign}
+          currency
+          isDark={isDark}
+        />
       </div>
 
       {/* Search Bar */}
-      <div
-        className={`p-4 rounded-2xl border backdrop-blur-sm transition-all duration-300 ${
-          isDark ? "bg-gray-800/50 border-gray-700 hover:bg-gray-800/70" : "bg-white/70 border-gray-200 hover:bg-white"
-        }`}
-      >
-        <div className="relative">
-          <Search className={`absolute left-4 top-1/2 -translate-y-1/2 ${isDark ? "text-gray-500" : "text-gray-400"}`} size={20} />
-          <input
-            type="text"
-            placeholder="Search by staff name or role..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className={`w-full pl-12 pr-4 py-3.5 rounded-xl border-0 bg-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all ${
-              isDark ? "text-white placeholder-gray-500" : "text-gray-900 placeholder-gray-400"
-            }`}
-          />
-        </div>
+      <div className={`rounded-2xl border-2 p-3 sm:p-4 ${t.card}`}>
+        <SearchBox
+          isDark={isDark}
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onClear={() => setSearchQuery("")}
+          placeholder="Search by staff name or role…"
+        />
       </div>
 
       {/* Salary Table */}
       {loading ? (
-        <div className="text-center py-16">
-          <div className="relative inline-flex">
-            <div className="w-16 h-16 border-4 border-emerald-200 border-t-emerald-600 rounded-full animate-spin"></div>
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-              <IndianRupee className="text-emerald-600" size={24} />
-            </div>
-          </div>
-          <p className={`mt-4 font-medium ${isDark ? "text-gray-400" : "text-gray-600"}`}>Loading salaries...</p>
+        <div className={`space-y-2 rounded-2xl border-2 p-3 ${t.card}`}>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div
+              key={i}
+              className={`h-16 animate-pulse rounded-xl ${isDark ? "bg-white/5" : "bg-slate-100"}`}
+            />
+          ))}
         </div>
       ) : filteredSalaries.length === 0 ? (
-        <div
-          className={`text-center py-16 rounded-2xl border ${
-            isDark ? "bg-gray-800/50 border-gray-700" : "bg-white border-gray-200"
-          }`}
-        >
-          <IndianRupee size={56} className={`mx-auto mb-4 ${isDark ? "text-gray-600" : "text-gray-400"}`} />
-          <p className={`text-lg font-medium ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-            {searchQuery ? "No salary entries found" : "No salary entries yet"}
-          </p>
-        </div>
+        <EmptyState
+          isDark={isDark}
+          icon={FaRupeeSign}
+          title={searchQuery ? "No matches" : "No salary entries yet"}
+          text={
+            searchQuery
+              ? "No salary entries found for this search."
+              : "Add a salary entry for a staff member to get started."
+          }
+          action={!searchQuery && addBtn}
+        />
       ) : (
-        <div 
-          className={`rounded-2xl border overflow-hidden backdrop-blur-sm ${
-            isDark ? "bg-gray-800/50 border-gray-700" : "bg-white border-gray-200"
-          }`}
-          style={{ animation: "slideUp 0.5s ease-out" }}
-        >
+        <div className={`overflow-hidden rounded-2xl border-2 ${t.card}`}>
           {/* Desktop Table View */}
-          <div className="hidden lg:block overflow-x-auto">
-            <table className="w-full">
+          <div className="hidden overflow-x-auto lg:block">
+            <table className="w-full border-collapse text-left">
               <thead>
-                <tr className={`${isDark ? "bg-gray-800/80 border-gray-700" : "bg-gray-50 border-gray-200"} border-b`}>
-                  <th className={`px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                    Employee
-                  </th>
-                  <th className={`px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                    Monthly Salary
-                  </th>
-                  <th className={`px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                    Bonus
-                  </th>
-                  <th className={`px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                    Leaves
-                  </th>
-                  <th className={`px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                    Deduction
-                  </th>
-                  <th className={`px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                    Net Salary
-                  </th>
-                  <th className={`px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                    Status
-                  </th>
-                  <th className={`px-6 py-4 text-center text-xs font-semibold uppercase tracking-wider ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-                    Actions
-                  </th>
+                <tr
+                  className={`border-b-2 ${t.line} ${isDark ? "bg-white/5" : "bg-[#F8FAFC]"}`}
+                >
+                  {[
+                    "Employee",
+                    "Monthly salary",
+                    "Bonus",
+                    "Leaves",
+                    "Deduction",
+                    "Net salary",
+                    "Status",
+                    "",
+                  ].map((h, i) => (
+                    <th
+                      key={i}
+                      className={`whitespace-nowrap px-4 py-3 text-[12px] font-black uppercase tracking-[0.15em] text-slate-400 ${
+                        i >= 1 && i <= 5 ? "text-right" : ""
+                      }`}
+                    >
+                      {h}
+                    </th>
+                  ))}
                 </tr>
               </thead>
-              <tbody className={`divide-y ${isDark ? "divide-gray-700/50" : "divide-gray-200"}`}>
-                {filteredSalaries.map((s, index) => {
+              <tbody>
+                {filteredSalaries.map((s) => {
                   const netSalary = calculateNetSalary(s);
-                  const monthlySalary = s.annualSalary ? Math.round(s.annualSalary / 12) : 0;
+                  const monthlySalary = s.annualSalary
+                    ? Math.round(s.annualSalary / 12)
+                    : 0;
                   const deduction = calculateDeductions(s.annualSalary, s.leaves);
 
                   return (
                     <tr
                       key={s.id}
-                      className={`group transition-all duration-200 ${
-                        isDark ? "hover:bg-gray-700/30" : "hover:bg-gray-50"
+                      className={`border-b transition-colors last:border-0 ${
+                        isDark
+                          ? "border-white/5 hover:bg-white/5"
+                          : "border-[#E2E8F0] hover:bg-[#F8FAFC]"
                       }`}
-                      style={{ animation: `slideUp 0.3s ease-out ${index * 0.03}s backwards` }}
                     >
-                      {/* Employee Info */}
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-bold shadow-md group-hover:scale-110 transition-transform">
+                          <div
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[14px] font-black ${t.chipNavy}`}
+                          >
                             {s.staff?.name?.charAt(0).toUpperCase() || "?"}
                           </div>
-                          <div>
-                            <div className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>
+                          <div className="min-w-0">
+                            <p className={`truncate text-[14px] font-bold ${t.heading}`}>
                               {s.staff?.name || "Unknown"}
-                            </div>
-                            <div className={`text-sm ${isDark ? "text-gray-400" : "text-gray-500"}`}>
+                            </p>
+                            <p className={`text-[12px] ${t.muted}`}>
                               {s.staff?.role || "No role"}
-                            </div>
+                            </p>
                           </div>
                         </div>
                       </td>
-
-                      {/* Monthly Salary */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className={`font-semibold ${isDark ? "text-gray-200" : "text-gray-900"}`}>
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                        <p className={`text-[14px] font-bold ${t.heading}`}>
                           ₹{monthlySalary.toLocaleString()}
-                        </div>
-                        <div className={`text-xs ${isDark ? "text-gray-500" : "text-gray-400"}`}>
+                        </p>
+                        <p className={`text-[12px] ${t.muted}`}>
                           ₹{Math.round(calculatePerDaySalary(s.annualSalary))}/day
-                        </div>
+                        </p>
                       </td>
-
-                      {/* Bonus */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="text-green-600 font-semibold">
-                          +₹{s.bonus.toLocaleString()}
-                        </span>
+                      <td className="whitespace-nowrap px-4 py-3 text-right text-[14px] font-bold text-green-600">
+                        +₹{s.bonus.toLocaleString()}
                       </td>
-
-                      {/* Leaves */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`font-medium ${isDark ? "text-gray-300" : "text-gray-700"}`}>
-                          {s.leaves} days
-                        </span>
+                      <td className={`whitespace-nowrap px-4 py-3 text-right text-[14px] ${t.body}`}>
+                        {s.leaves} days
                       </td>
-
-                      {/* Deduction */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="text-red-600 font-semibold">
-                          -₹{deduction.toLocaleString()}
-                        </span>
+                      <td className="whitespace-nowrap px-4 py-3 text-right text-[14px] font-bold text-red-500">
+                        -₹{deduction.toLocaleString()}
                       </td>
-
-                      {/* Net Salary */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold text-emerald-600 ${
-                          isDark ? "bg-emerald-500/10" : "bg-emerald-50"
-                        }`}>
-                          <IndianRupee size={16} />
-                          {netSalary.toLocaleString()}
-                        </div>
+                      <td className={`whitespace-nowrap px-4 py-3 text-right text-[14px] font-black ${t.heading}`}>
+                        ₹{netSalary.toLocaleString()}
                       </td>
-
-                      {/* Status */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border ${
-                            s.status === "paid"
-                              ? isDark
-                                ? "bg-green-500/10 border-green-500/30 text-green-400"
-                                : "bg-green-50 border-green-300 text-green-700"
-                              : isDark
-                              ? "bg-orange-500/10 border-orange-500/30 text-orange-400"
-                              : "bg-orange-50 border-orange-300 text-orange-700"
-                          }`}
-                        >
-                          {s.status === "paid" ? "✓ Paid" : "⏱ Pending"}
-                        </span>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {statusPill(s)}
                         {s.status === "paid" && s.lastPaid && (
-                          <div className={`text-xs mt-1 ${isDark ? "text-gray-500" : "text-gray-400"}`}>
+                          <p className={`mt-0.5 text-[12px] ${t.muted}`}>
                             {new Date(s.lastPaid).toLocaleDateString()}
-                          </div>
+                          </p>
                         )}
                       </td>
-
-                      {/* Actions */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-2">
-                          {/* History */}
-                          <button
-                            onClick={() => {
-                              setSelectedSalary(s);
-                              setShowHistoryModal(true);
-                            }}
-                            className={`p-2 rounded-lg transition-all hover:scale-110 ${
-                              isDark ? "bg-blue-500/20 text-blue-400 hover:bg-blue-500/30" : "bg-blue-50 text-blue-600 hover:bg-blue-100"
-                            }`}
-                            title="View History"
-                          >
-                            <History size={16} />
-                          </button>
-
-                          {/* Pay Button (only for pending) */}
-                          {s.status === "pending" && (
-                            <button
-                              onClick={() => handlePaySalary(s.id)}
-                              className={`p-2 rounded-lg transition-all hover:scale-110 ${
-                                isDark ? "bg-green-500/20 text-green-400 hover:bg-green-500/30" : "bg-green-50 text-green-600 hover:bg-green-100"
-                              }`}
-                              title="Mark as Paid"
-                            >
-                              <CheckCircle size={16} />
-                            </button>
-                          )}
-
-                          {/* Payslip Button (only for paid) */}
-                          {s.status === "paid" && (
-                            <button
-                              onClick={() => onViewPayslip(s)}
-                              className={`p-2 rounded-lg transition-all hover:scale-110 ${
-                                isDark ? "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30" : "bg-emerald-50 text-emerald-600 hover:bg-emerald-100"
-                              }`}
-                              title="View Payslip"
-                            >
-                              <Wallet size={16} />
-                            </button>
-                          )}
-
-                          {/* Edit */}
-                          <button
-                            onClick={() => {
-                              setSelectedSalary(s);
-                              setShowAddModal(true);
-                            }}
-                            className={`p-2 rounded-lg transition-all hover:scale-110 ${
-                              isDark ? "bg-blue-500/20 text-blue-400 hover:bg-blue-500/30" : "bg-blue-50 text-blue-600 hover:bg-blue-100"
-                            }`}
-                            title="Edit"
-                          >
-                            <Edit2 size={16} />
-                          </button>
-
-                          {/* Delete */}
-                          <button
-                            onClick={() => handleDeleteSalary(s.id, s.staff?.name)}
-                            className={`p-2 rounded-lg transition-all hover:scale-110 ${
-                              isDark ? "bg-red-500/20 text-red-400 hover:bg-red-500/30" : "bg-red-50 text-red-600 hover:bg-red-100"
-                            }`}
-                            title="Delete"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      </td>
+                      <td className="px-4 py-3">{actions(s)}</td>
                     </tr>
                   );
                 })}
@@ -408,146 +381,73 @@ const SalaryManagement = () => {
           </div>
 
           {/* Mobile Card View */}
-          <div className="lg:hidden divide-y divide-gray-700/50">
-            {filteredSalaries.map((s, index) => {
+          <div className="grid grid-cols-1 gap-2 p-2 sm:grid-cols-2 sm:p-3 lg:hidden">
+            {filteredSalaries.map((s) => {
               const netSalary = calculateNetSalary(s);
-              const monthlySalary = s.annualSalary ? Math.round(s.annualSalary / 12) : 0;
+              const monthlySalary = s.annualSalary
+                ? Math.round(s.annualSalary / 12)
+                : 0;
               const deduction = calculateDeductions(s.annualSalary, s.leaves);
 
               return (
-                <div
-                  key={s.id}
-                  className={`p-4 transition-all ${isDark ? "hover:bg-gray-700/30" : "hover:bg-gray-50"}`}
-                  style={{ animation: `slideUp 0.3s ease-out ${index * 0.03}s backwards` }}
-                >
-                  {/* Mobile Header */}
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-bold shadow-md">
+                <div key={s.id} className={`rounded-xl border-2 p-3 ${t.inner}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[14px] font-black ${t.chipNavy}`}
+                      >
                         {s.staff?.name?.charAt(0).toUpperCase() || "?"}
                       </div>
-                      <div>
-                        <div className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>
+                      <div className="min-w-0">
+                        <p className={`truncate text-[14px] font-black ${t.heading}`}>
                           {s.staff?.name || "Unknown"}
-                        </div>
-                        <div className={`text-sm ${isDark ? "text-gray-400" : "text-gray-500"}`}>
+                        </p>
+                        <p className={`truncate text-[12px] ${t.muted}`}>
                           {s.staff?.role || "No role"}
-                        </div>
+                        </p>
                       </div>
                     </div>
-                    <span
-                      className={`px-3 py-1 rounded-lg text-xs font-semibold border ${
-                        s.status === "paid"
-                          ? isDark
-                            ? "bg-green-500/10 border-green-500/30 text-green-400"
-                            : "bg-green-50 border-green-300 text-green-700"
-                          : isDark
-                          ? "bg-orange-500/10 border-orange-500/30 text-orange-400"
-                          : "bg-orange-50 border-orange-300 text-orange-700"
-                      }`}
-                    >
-                      {s.status === "paid" ? "✓ Paid" : "⏱ Pending"}
-                    </span>
+                    {statusPill(s)}
                   </div>
 
-                  {/* Mobile Details Grid */}
-                  <div className="grid grid-cols-2 gap-3 mb-3">
-                    <div className={`p-3 rounded-lg ${isDark ? "bg-gray-700/30" : "bg-gray-50"}`}>
-                      <div className={`text-xs mb-1 ${isDark ? "text-gray-400" : "text-gray-500"}`}>Monthly</div>
-                      <div className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>
-                        ₹{monthlySalary.toLocaleString()}
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    {[
+                      ["Monthly", `₹${monthlySalary.toLocaleString()}`, t.heading],
+                      ["Bonus", `+₹${s.bonus.toLocaleString()}`, "text-green-600"],
+                      ["Leaves", `${s.leaves} days`, t.heading],
+                      ["Deduction", `-₹${deduction.toLocaleString()}`, "text-red-500"],
+                    ].map(([l, v, c]) => (
+                      <div
+                        key={l}
+                        className={`rounded-lg border px-2.5 py-1.5 ${isDark ? "border-white/10" : "border-[#E2E8F0] bg-white"}`}
+                      >
+                        <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">
+                          {l}
+                        </p>
+                        <p className={`text-[14px] font-bold ${c}`}>{v}</p>
                       </div>
-                    </div>
-                    <div className={`p-3 rounded-lg ${isDark ? "bg-gray-700/30" : "bg-gray-50"}`}>
-                      <div className={`text-xs mb-1 ${isDark ? "text-gray-400" : "text-gray-500"}`}>Bonus</div>
-                      <div className="font-semibold text-green-600">+₹{s.bonus.toLocaleString()}</div>
-                    </div>
-                    <div className={`p-3 rounded-lg ${isDark ? "bg-gray-700/30" : "bg-gray-50"}`}>
-                      <div className={`text-xs mb-1 ${isDark ? "text-gray-400" : "text-gray-500"}`}>Leaves</div>
-                      <div className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>{s.leaves} days</div>
-                    </div>
-                    <div className={`p-3 rounded-lg ${isDark ? "bg-gray-700/30" : "bg-gray-50"}`}>
-                      <div className={`text-xs mb-1 ${isDark ? "text-gray-400" : "text-gray-500"}`}>Deduction</div>
-                      <div className="font-semibold text-red-600">-₹{deduction.toLocaleString()}</div>
-                    </div>
+                    ))}
                   </div>
 
-                  {/* Net Salary */}
-                  <div className={`p-3 rounded-lg mb-3 ${isDark ? "bg-emerald-500/10" : "bg-emerald-50"}`}>
-                    <div className={`text-xs mb-1 ${isDark ? "text-emerald-400" : "text-emerald-700"}`}>Net Salary</div>
-                    <div className="flex items-center gap-1 font-bold text-emerald-600 text-lg">
-                      <IndianRupee size={18} />
-                      {netSalary.toLocaleString()}
+                  <div
+                    className={`mt-3 flex items-center justify-between gap-2 border-t-2 pt-3 ${t.line}`}
+                  >
+                    <div>
+                      <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">
+                        Net salary
+                      </p>
+                      <p className={`text-[16px] font-black ${t.heading}`}>
+                        ₹{netSalary.toLocaleString()}
+                      </p>
+                      {s.status === "paid" && s.lastPaid && (
+                        <p className={`flex items-center gap-1 text-[12px] ${t.muted}`}>
+                          <FiCalendar size={12} /> Paid on{" "}
+                          {new Date(s.lastPaid).toLocaleDateString()}
+                        </p>
+                      )}
                     </div>
+                    {actions(s)}
                   </div>
-
-                  {/* Mobile Actions */}
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => {
-                        setSelectedSalary(s);
-                        setShowHistoryModal(true);
-                      }}
-                      className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-                        isDark ? "bg-blue-500/20 text-blue-400 hover:bg-blue-500/30" : "bg-blue-50 text-blue-600 hover:bg-blue-100"
-                      }`}
-                    >
-                      <History size={14} className="inline mr-1" />
-                      History
-                    </button>
-
-                    {s.status === "pending" && (
-                      <button
-                        onClick={() => handlePaySalary(s.id)}
-                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-                          isDark ? "bg-green-500/20 text-green-400 hover:bg-green-500/30" : "bg-green-50 text-green-600 hover:bg-green-100"
-                        }`}
-                      >
-                        <CheckCircle size={14} className="inline mr-1" />
-                        Pay
-                      </button>
-                    )}
-
-                    {s.status === "paid" && (
-                      <button
-                        onClick={() => onViewPayslip(s)}
-                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-                          isDark ? "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30" : "bg-emerald-50 text-emerald-600 hover:bg-emerald-100"
-                        }`}
-                      >
-                        <Wallet size={14} className="inline mr-1" />
-                        Payslip
-                      </button>
-                    )}
-
-                    <button
-                      onClick={() => {
-                        setSelectedSalary(s);
-                        setShowAddModal(true);
-                      }}
-                      className={`p-2 rounded-lg transition-all ${
-                        isDark ? "bg-blue-500/20 text-blue-400 hover:bg-blue-500/30" : "bg-blue-50 text-blue-600 hover:bg-blue-100"
-                      }`}
-                    >
-                      <Edit2 size={14} />
-                    </button>
-
-                    <button
-                      onClick={() => handleDeleteSalary(s.id, s.staff?.name)}
-                      className={`p-2 rounded-lg transition-all ${
-                        isDark ? "bg-red-500/20 text-red-400 hover:bg-red-500/30" : "bg-red-50 text-red-600 hover:bg-red-100"
-                      }`}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-
-                  {s.status === "paid" && s.lastPaid && (
-                    <div className={`text-xs mt-3 pt-3 border-t flex items-center gap-1 ${isDark ? "border-gray-700 text-gray-500" : "border-gray-200 text-gray-400"}`}>
-                      <Calendar size={12} />
-                      Paid on {new Date(s.lastPaid).toLocaleDateString()}
-                    </div>
-                  )}
                 </div>
               );
             })}
@@ -586,47 +486,26 @@ const SalaryManagement = () => {
         />
       )}
 
-
-      <style jsx>{`
-        @keyframes slideDown {
-          from { opacity: 0; transform: translateY(-20px); }
-          to { opacity: 1; transform: translateY(0); }
+      <ConfirmDialog
+        isDark={isDark}
+        open={!!confirm}
+        tone={confirm?.type === "pay" ? "success" : "danger"}
+        title={confirm?.type === "pay" ? "Mark salary as paid?" : "Delete salary record?"}
+        message={
+          confirm?.type === "pay"
+            ? `Are you sure you want to mark this salary as paid${confirm?.salary?.staff?.name ? ` for ${confirm.salary.staff.name}` : ""}?`
+            : `Are you sure you want to delete salary record for ${confirm?.salary?.staff?.name || "this staff member"}?`
         }
-      `}</style>
-    </div>
-  );
-};
-
-const StatCard = ({ icon, label, value, color, isDark }) => {
-  const colors = {
-    blue: isDark ? "from-blue-600/20 to-blue-800/20 border-blue-500/30" : "from-blue-50 to-blue-100/50 border-blue-200",
-    orange: isDark ? "from-orange-600/20 to-orange-800/20 border-orange-500/30" : "from-orange-50 to-orange-100/50 border-orange-200",
-    green: isDark ? "from-green-600/20 to-green-800/20 border-green-500/30" : "from-green-50 to-green-100/50 border-green-200",
-    emerald: isDark ? "from-emerald-600/20 to-emerald-800/20 border-emerald-500/30" : "from-emerald-50 to-emerald-100/50 border-emerald-200",
-  };
-
-  const iconColors = {
-    blue: "text-blue-500",
-    orange: "text-orange-500",
-    green: "text-green-500",
-    emerald: "text-emerald-500",
-  };
-
-  return (
-    <div
-      className={`group relative p-5 rounded-2xl border bg-gradient-to-br overflow-hidden transition-all duration-300 hover:scale-105 hover:shadow-xl cursor-pointer ${colors[color]}`}
-      style={{ animation: `slideUp 0.5s ease-out forwards` }}
-    >
-      <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-16 translate-x-16 group-hover:scale-150 transition-transform duration-500"></div>
-      <div className="relative flex items-center justify-between mb-4">
-        <div className={`p-3 rounded-xl bg-white/10 backdrop-blur-sm ${iconColors[color]} group-hover:scale-110 group-hover:rotate-6 transition-all duration-300`}>
-          {icon}
-        </div>
-      </div>
-      <p className={`text-sm mb-1 ${isDark ? "text-gray-400" : "text-gray-600"}`}>{label}</p>
-      <h3 className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-900"} group-hover:scale-105 transition-transform`}>
-        {value}
-      </h3>
+        confirmText={confirm?.type === "pay" ? "Mark paid" : "Delete"}
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => {
+          const c = confirm;
+          setConfirm(null);
+          if (c?.type === "pay") handlePaySalary(c.salary.id);
+          else if (c?.type === "delete")
+            handleDeleteSalary(c.salary.id, c.salary.staff?.name);
+        }}
+      />
     </div>
   );
 };

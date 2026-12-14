@@ -12,11 +12,23 @@ import {
   Cell,
   BarChart,
   Bar,
-  Legend,
-  
 } from "recharts";
-import { FiTrendingUp,FiCheckCircle, FiClock } from "react-icons/fi";
-import { IndianRupee } from "lucide-react";
+import {
+  FiTrendingUp,
+  FiCheckCircle,
+  FiClock,
+  FiTool,
+  FiPieChart,
+  FiBarChart2,
+  FiUsers,
+} from "react-icons/fi";
+import { FaRupeeSign } from "react-icons/fa";
+import {
+  getChartTheme,
+  EmptyChart,
+  shortRupee,
+} from "../../components/Dashboard/chartTheme";
+import { SectionTitle, StatCard, Panel } from "../bikeUi";
 export default function BikeAnalyticsView({
   invoices = [],
   services = [],
@@ -25,8 +37,6 @@ export default function BikeAnalyticsView({
 }) {
   services = Array.isArray(services) ? services : [];
   invoices = Array.isArray(invoices) ? invoices : [];
-
-  const COLORS = ["#6366F1", "#10B981", "#F59E0B", "#EF4444", "#06B6D4", "#8B5CF6"];
 
   const paidInvoices = invoices.filter(i => i.status === "Paid");
   const pendingInvoices = invoices.filter(i => i.status === "Pending");
@@ -108,17 +118,21 @@ export default function BikeAnalyticsView({
       .slice(0, 10);
   }, [invoices]);
 
+  const c = getChartTheme(isDark);
+  const STATUS_COLORS = [c.success, c.warning];
+  const money = (v) =>
+    Number(v || 0).toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
   // Custom Tooltip for Charts
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
-        <div className={`p-3 rounded-lg shadow-lg border ${
-          isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
-        }`}>
-          <p className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}>
-            {label}
-          </p>
-          <p className="text-blue-600 font-bold">
+        <div style={c.tooltip}>
+          <p style={c.tooltipLabel}>{label}</p>
+          <p style={{ fontWeight: 800, color: c.text }}>
             ₹{Number(payload[0].value).toFixed(2)}
           </p>
         </div>
@@ -127,268 +141,244 @@ export default function BikeAnalyticsView({
     return null;
   };
 
-  return (
-    <div className="space-y-8">
-      {/* Revenue Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-slide-up">
-        <StatCard
-          title="Total Revenue"
-          value={revenueSummary.totalRevenue}
-          icon={<IndianRupee size={24} />}
-          gradient="from-blue-500 to-blue-600"
-          isDark={isDark}
-          showRupee
-        />
-        <StatCard
-          title="Paid Revenue"
-          value={revenueSummary.paidRevenue}
-          icon={<FiCheckCircle size={24} />}
-          gradient="from-blue-500 to-blue-600"
-          isDark={isDark}
-          showRupee
-        />
-        <StatCard
-          title="Pending Revenue"
-          value={revenueSummary.pendingRevenue}
-          icon={<FiClock size={24} />}
-          gradient="from-blue-500 to-blue-600"
-          isDark={isDark}
-          showRupee
-        />
-      </div>
+  const axisProps = {
+    stroke: c.axis,
+    tick: { ...c.tick, fill: c.axis },
+    tickLine: false,
+    axisLine: false,
+  };
 
-      {/* Service Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 animate-slide-up" style={{ animationDelay: "100ms" }}>
-        <StatCard
-          title="Total Services"
-          value={serviceSummary.totalServices}
-          icon={<FiTrendingUp size={20} />}
-          gradient="from-blue-500 to-blue-600"
-          isDark={isDark}
-        />
-        <StatCard
-          title="Completed"
-          value={serviceSummary.completedServices}
-          icon={<FiCheckCircle size={20} />}
-          gradient="from-blue-500 to-blue-600"
-          isDark={isDark}
-        />
-        <StatCard
-          title="Pending"
-          value={serviceSummary.pendingServices}
-          icon={<FiClock size={20} />}
-          gradient="from-blue-500 to-blue-600"
-          isDark={isDark}
-        />
-        <StatCard
-          title="Avg Service Cost"
-          value={serviceSummary.averageServiceCost}
-          icon={<IndianRupee size={20} />}
-          gradient="from-blue-500 to-blue-600"
-          isDark={isDark}
-          showRupee
-        />
-      </div>
+  return (
+    <div className="space-y-5 sm:space-y-6">
+      {/* Revenue */}
+      <section className="space-y-3">
+        <SectionTitle icon={FaRupeeSign} title="Revenue" isDark={isDark} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <StatCard
+            title="Total revenue"
+            value={money(revenueSummary.totalRevenue)}
+            icon={FaRupeeSign}
+            currency
+            isDark={isDark}
+          />
+          <StatCard
+            title="Paid revenue"
+            value={money(revenueSummary.paidRevenue)}
+            icon={FiCheckCircle}
+            currency
+            tone="green"
+            isDark={isDark}
+          />
+          <StatCard
+            title="Pending revenue"
+            value={money(revenueSummary.pendingRevenue)}
+            icon={FiClock}
+            currency
+            tone="amber"
+            isDark={isDark}
+          />
+        </div>
+      </section>
+
+      {/* Services */}
+      <section className="space-y-3">
+        <SectionTitle icon={FiTool} title="Services" isDark={isDark} />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard
+            title="Total services"
+            value={serviceSummary.totalServices}
+            icon={FiTrendingUp}
+            isDark={isDark}
+          />
+          <StatCard
+            title="Completed"
+            value={serviceSummary.completedServices}
+            icon={FiCheckCircle}
+            tone="green"
+            isDark={isDark}
+          />
+          <StatCard
+            title="Pending"
+            value={serviceSummary.pendingServices}
+            icon={FiClock}
+            tone="amber"
+            isDark={isDark}
+          />
+          <StatCard
+            title="Avg service cost"
+            value={money(serviceSummary.averageServiceCost)}
+            icon={FaRupeeSign}
+            currency
+            isDark={isDark}
+          />
+        </div>
+      </section>
 
       {/* Revenue Over Time Chart */}
-      <ChartSection
-        title="Revenue Over Time"
+      <Panel
+        title="Revenue over time"
         subtitle="Monthly revenue from invoices"
+        icon={FiTrendingUp}
         isDark={isDark}
       >
-        <ResponsiveContainer width="100%" height={350}>
-          <LineChart data={revenueOverTime}>
-            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#374151" : "#e5e7eb"} />
-            <XAxis 
-              dataKey="month" 
-              stroke={isDark ? "#9ca3af" : "#6b7280"}
-              style={{ fontSize: '12px' }}
-            />
-            <YAxis 
-              stroke={isDark ? "#9ca3af" : "#6b7280"}
-              style={{ fontSize: '12px' }}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Line 
-              type="monotone" 
-              dataKey="revenue" 
-              stroke="#6366F1" 
-              strokeWidth={3}
-              dot={{ fill: "#6366F1", r: 5 }}
-              activeDot={{ r: 7 }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </ChartSection>
+        {revenueOverTime.length === 0 ? (
+          <EmptyChart text="No revenue data yet" height={300} isDark={isDark} />
+        ) : (
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={revenueOverTime} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke={c.grid} vertical={false} />
+              <XAxis dataKey="month" {...axisProps} />
+              <YAxis {...axisProps} tickFormatter={shortRupee} />
+              <Tooltip content={<CustomTooltip />} cursor={{ stroke: c.grid }} />
+              <Line
+                type="monotone"
+                dataKey="revenue"
+                stroke={c.primary}
+                strokeWidth={3}
+                dot={{ fill: c.primary, r: 4 }}
+                activeDot={{ r: 6 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        )}
+      </Panel>
 
       {/* Pie Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Invoice Status Distribution */}
-        <ChartSection
-          title="Invoice Status Distribution"
-          isDark={isDark}
-        >
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie 
-                data={invoiceStatusData} 
-                dataKey="value" 
-                nameKey="name" 
-                
-                outerRadius={100}
-                labelLine={false}
-                label={(entry) => `${entry.name}: ${entry.value}`}
-              >
-                {invoiceStatusData.map((e, i) => (
-                  <Cell key={i} fill={COLORS[i]} />
-                ))}
-              </Pie>
-              <Tooltip />
-              <Legend />
-            </PieChart>
-          </ResponsiveContainer>
-        </ChartSection>
-
-        {/* Service Status Overview */}
-        <ChartSection
-          title="Service Status Overview"
-          isDark={isDark}
-        >
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie 
-                data={serviceStatusData} 
-                dataKey="value" 
-                nameKey="name" 
-                outerRadius={100} 
-                
-                labelLine={false}
-                label={(entry) => `${entry.name}: ${entry.value}`}
-              >
-                {serviceStatusData.map((e, i) => (
-                  <Cell key={i} fill={COLORS[i]} />
-                ))}
-              </Pie>
-              <Tooltip />
-              <Legend />
-            </PieChart>
-          </ResponsiveContainer>
-        </ChartSection>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {[
+          {
+            title: "Invoice status",
+            subtitle: "Paid vs pending invoices",
+            data: invoiceStatusData,
+          },
+          {
+            title: "Service status",
+            subtitle: "Completed vs pending services",
+            data: serviceStatusData,
+          },
+        ].map((chart) => {
+          const total = chart.data.reduce((s, d) => s + d.value, 0);
+          return (
+            <Panel
+              key={chart.title}
+              title={chart.title}
+              subtitle={chart.subtitle}
+              icon={FiPieChart}
+              isDark={isDark}
+            >
+              {total === 0 ? (
+                <EmptyChart text="No data yet" height={260} isDark={isDark} />
+              ) : (
+                <div className="flex flex-col gap-4">
+                  <div className="relative h-[220px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={chart.data}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius="62%"
+                          outerRadius="88%"
+                          paddingAngle={3}
+                          stroke="none"
+                        >
+                          {chart.data.map((e, i) => (
+                            <Cell key={i} fill={STATUS_COLORS[i]} />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          contentStyle={c.tooltip}
+                          itemStyle={{ color: c.text }}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="text-[16px] font-black" style={{ color: c.text }}>
+                        {total}
+                      </span>
+                      <span className="text-[12px] text-slate-400">Total</span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {chart.data.map((d, i) => (
+                      <div
+                        key={d.name}
+                        className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[12px] font-semibold ${
+                          isDark
+                            ? "border-white/10 bg-white/5 text-slate-200"
+                            : "border-[#E2E8F0] bg-[#F8FAFC] text-[#001F3F]"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ background: STATUS_COLORS[i] }}
+                          />
+                          {d.name}
+                        </span>
+                        <span className="font-black">{d.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </Panel>
+          );
+        })}
       </div>
 
       {/* Top Services Revenue */}
-      <ChartSection
-        title="Top Services by Revenue"
-        subtitle="Highest earning service categories"
-        isDark={isDark}
-      >
-        <ResponsiveContainer width="100%" height={400}>
-          <BarChart layout="vertical" data={topServiceTypes}>
-            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#374151" : "#e5e7eb"} />
-            <XAxis 
-              type="number" 
-              stroke={isDark ? "#9ca3af" : "#6b7280"}
-              style={{ fontSize: '12px' }}
-            />
-            <YAxis 
-              dataKey="type" 
-              type="category" 
-              width={150} 
-              stroke={isDark ? "#9ca3af" : "#6b7280"}
-              style={{ fontSize: '12px' }}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Bar dataKey="total" fill="#06B6D4" radius={[0, 8, 8, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartSection>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <Panel
+          title="Top services by revenue"
+          subtitle="Highest earning service types"
+          icon={FiBarChart2}
+          isDark={isDark}
+        >
+          {topServiceTypes.length === 0 ? (
+            <EmptyChart text="No services yet" height={340} isDark={isDark} />
+          ) : (
+            <ResponsiveContainer width="100%" height={340}>
+              <BarChart layout="vertical" data={topServiceTypes} margin={{ left: 0, right: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={c.grid} horizontal={false} />
+                <XAxis type="number" {...axisProps} tickFormatter={shortRupee} />
+                <YAxis dataKey="type" type="category" width={130} {...axisProps} />
+                <Tooltip content={<CustomTooltip />} cursor={{ fill: c.cursor }} />
+                <Bar dataKey="total" fill={c.primary} radius={[0, 8, 8, 0]} barSize={18} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </Panel>
 
-      {/* Top Clients */}
-      <ChartSection
-        title="Top Clients"
-        subtitle="Highest spending customers"
-        isDark={isDark}
-      >
-        <ResponsiveContainer width="100%" height={400}>
-          <BarChart data={topClients}>
-            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#374151" : "#e5e7eb"} />
-            <XAxis 
-              dataKey="fullName" 
-              stroke={isDark ? "#9ca3af" : "#6b7280"}
-              style={{ fontSize: '12px' }}
-              angle={-45}
-              textAnchor="end"
-              height={100}
-            />
-            <YAxis 
-              stroke={isDark ? "#9ca3af" : "#6b7280"}
-              style={{ fontSize: '12px' }}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Bar dataKey="totalSpent" fill="#8B5CF6" radius={[8, 8, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartSection>
-    </div>
-  );
-}
-
-/* Stat Card Component */
-function StatCard({ title, value, icon, gradient, isDark, showRupee = false }) {
-  return (
-    <div className={`group relative overflow-hidden p-6 rounded-2xl shadow-md hover:shadow-2xl border-2 transition-all duration-300 hover:scale-105 ${
-      isDark 
-        ? "bg-gray-800 border-gray-700 hover:border-gray-600" 
-        : "bg-white border-gray-100 hover:border-gray-200"
-    }`}>
-      {/* Background Gradient Overlay */}
-      <div className={`absolute inset-0 bg-gradient-to-r ${gradient} opacity-0 group-hover:opacity-10 transition-opacity duration-300`}></div>
-      
-      <div className="relative flex items-center justify-between">
-        <div className="flex-1">
-          <p className={`text-sm font-semibold uppercase tracking-wider mb-2 ${
-            isDark ? "text-gray-400" : "text-gray-500"
-          }`}>
-            {title}
-          </p>
-          <p className={`text-3xl font-bold ${
-            isDark ? "text-white" : "text-gray-900"
-          }`}>
-            {showRupee ? `₹ ${Number(value || 0).toFixed(2)}` : Math.round(value)}
-          </p>
-        </div>
-        
-        <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center text-white shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-          {icon}
-        </div>
+        {/* Top Clients */}
+        <Panel
+          title="Top clients"
+          subtitle="Highest spending customers"
+          icon={FiUsers}
+          isDark={isDark}
+        >
+          {topClients.length === 0 ? (
+            <EmptyChart text="No invoices yet" height={340} isDark={isDark} />
+          ) : (
+            <ResponsiveContainer width="100%" height={340}>
+              <BarChart data={topClients} margin={{ left: -8, right: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={c.grid} vertical={false} />
+                <XAxis
+                  dataKey="fullName"
+                  {...axisProps}
+                  angle={-35}
+                  textAnchor="end"
+                  height={80}
+                  interval={0}
+                />
+                <YAxis {...axisProps} tickFormatter={shortRupee} />
+                <Tooltip content={<CustomTooltip />} cursor={{ fill: c.cursor }} />
+                <Bar dataKey="totalSpent" fill={c.success} radius={[8, 8, 0, 0]} barSize={28} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </Panel>
       </div>
-    </div>
-  );
-}
-
-/* Chart Section Wrapper */
-function ChartSection({ title, subtitle, children, isDark }) {
-  return (
-    <div className={`p-6 rounded-2xl shadow-md hover:shadow-xl border-2 transition-all duration-300 ${
-      isDark 
-        ? "bg-gray-800 border-gray-700" 
-        : "bg-white border-gray-100"
-    }`}>
-      <div className="mb-6">
-        <h3 className={`text-xl font-bold ${
-          isDark ? "text-white" : "text-gray-900"
-        }`}>
-          {title}
-        </h3>
-        {subtitle && (
-          <p className={`text-sm mt-1 ${
-            isDark ? "text-gray-400" : "text-gray-500"
-          }`}>
-            {subtitle}
-          </p>
-        )}
-      </div>
-      {children}
     </div>
   );
 }

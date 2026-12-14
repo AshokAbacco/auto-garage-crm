@@ -2,31 +2,42 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  ArrowLeft,
-  Calendar,
-  IndianRupee,
-  Edit2,
-  Printer,
-  User,
-  Phone,
-  Mail,
-  Bike,
-  Wrench,
-  CheckCircle,
-  Clock,
-  AlertCircle,
-  Receipt,
-  Loader2,
-  Image as ImageIcon,
-  Package,
-  FileText,
-  Flag,
-  ChevronRight,
-} from "lucide-react";
+  FiCalendar,
+  FiEdit,
+  FiPrinter,
+  FiUser,
+  FiPhone,
+  FiMail,
+  FiTool,
+  FiCheckCircle,
+  FiClock,
+  FiAlertCircle,
+  FiFileText,
+  FiLoader,
+  FiImage,
+  FiPackage,
+  FiFlag,
+  FiChevronRight,
+  FiUserCheck,
+  FiLayers,
+} from "react-icons/fi";
+import { FaRupeeSign } from "react-icons/fa";
+import { Bike } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { Toaster, toast } from "react-hot-toast";
 import { useTheme } from "../../contexts/ThemeContext";
 import api from "../../utils/axiosInstance";
+import {
+  PAGE,
+  BackLink,
+  Plate,
+  InfoItem,
+  PageLoader,
+  EmptyState,
+  ConfirmDialog,
+  tk,
+  btnBase,
+} from "../bikeUi";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
 
@@ -50,63 +61,26 @@ const approvalMeta = {
   READY_SENT: { label: "Vehicle ready (sent)", tone: "emerald" },
 };
 
-const toneCls = (tone, isDark) =>
-  ({
-    amber: isDark
-      ? "bg-amber-500/10 text-amber-300 ring-amber-400/20"
-      : "bg-amber-50 text-amber-700 ring-amber-600/20",
-    emerald: isDark
-      ? "bg-emerald-500/10 text-emerald-300 ring-emerald-400/20"
-      : "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-    rose: isDark
-      ? "bg-rose-500/10 text-rose-300 ring-rose-400/20"
-      : "bg-rose-50 text-rose-700 ring-rose-600/20",
-    orange: isDark
-      ? "bg-orange-500/10 text-orange-300 ring-orange-400/20"
-      : "bg-orange-50 text-orange-700 ring-orange-600/20",
-    blue: isDark
-      ? "bg-blue-500/10 text-blue-300 ring-blue-400/20"
-      : "bg-blue-50 text-blue-700 ring-blue-600/20",
-    gray: isDark
-      ? "bg-white/5 text-gray-300 ring-white/10"
-      : "bg-gray-100 text-gray-600 ring-gray-500/20",
-  })[tone];
+const TONE = {
+  amber: "bg-amber-500/10 text-amber-600 border-amber-500/30",
+  emerald: "bg-green-500/10 text-green-600 border-green-500/30",
+  rose: "bg-red-500/10 text-red-500 border-red-500/30",
+  orange: "bg-orange-500/10 text-orange-600 border-orange-500/30",
+  blue: "bg-blue-500/10 text-blue-600 border-blue-500/30",
+  gray: "bg-slate-500/10 text-slate-500 border-slate-500/30",
+};
+const toneCls = (tone) => TONE[tone] || TONE.gray;
 
 const statusTone = (status) =>
   ({ Completed: "emerald", "In Progress": "blue", Cancelled: "rose" })[
     status
   ] || "amber";
 
-const getTokens = (isDark) =>
-  isDark
-    ? {
-        page: "bg-gray-900 text-gray-100",
-        card: "bg-gray-800 border-gray-700",
-        border: "border-gray-700",
-        muted: "text-gray-400",
-        faint: "text-gray-500",
-        thead: "bg-white/[0.03] text-gray-400",
-        btn2: "border-gray-600 text-gray-200 hover:bg-gray-700",
-        soft: "bg-gray-900/50",
-        chip: "bg-gray-900 text-gray-200 border-gray-600",
-      }
-    : {
-        page: "bg-gray-50 text-gray-800",
-        card: "bg-white border-gray-200",
-        border: "border-gray-200",
-        muted: "text-gray-500",
-        faint: "text-gray-400",
-        thead: "bg-gray-50 text-gray-500",
-        btn2: "border-gray-300 text-gray-700 hover:bg-gray-50",
-        soft: "bg-gray-50",
-        chip: "bg-gray-100 text-gray-700 border-gray-200",
-      };
-
 export default function ServiceDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isDark } = useTheme();
-  const t = getTokens(isDark);
+  const t = tk(isDark);
 
   const [service, setService] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -194,28 +168,33 @@ export default function ServiceDetails() {
   /* ---------------- states ---------------- */
   if (loading) {
     return (
-      <div
-        className={`flex min-h-screen items-center justify-center ${t.page}`}
-      >
-        <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
+      <div className={PAGE}>
+        <PageLoader isDark={isDark} text="Loading service…" />
       </div>
     );
   }
 
   if (!service) {
     return (
-      <div
-        className={`flex min-h-screen flex-col items-center justify-center p-6 text-center ${t.page}`}
-      >
+      <div className={PAGE}>
         <Toaster />
-        <AlertCircle size={28} className="mb-3 text-rose-500" />
-        <p className="text-[14px] font-medium">Service not found</p>
-        <button
-          onClick={() => navigate("/bike-services")}
-          className="mt-4 h-9 rounded-md bg-blue-600 px-4 text-[14px] font-medium text-white hover:bg-blue-700"
-        >
-          Back to services
-        </button>
+        <div className="mx-auto max-w-xl pt-10">
+          <EmptyState
+            isDark={isDark}
+            icon={FiAlertCircle}
+            title="Service not found"
+            text="This job card may have been removed."
+            action={
+              <button
+                type="button"
+                onClick={() => navigate("/bike-services")}
+                className={`${btnBase} h-10 px-4 ${t.btnPrimary}`}
+              >
+                Back to services
+              </button>
+            }
+          />
+        </div>
       </div>
     );
   }
@@ -232,186 +211,215 @@ export default function ServiceDetails() {
   const approval = approvalMeta[service.approvalStatus];
   const hasInvoice = Boolean(service.bikeInvoice);
   const isPaid = service.paymentStatus === "Paid";
+  const pill = "rounded-full border px-2.5 py-0.5 text-[12px] font-bold";
 
   return (
     <div
-      className={`min-h-screen px-3 py-4 text-[14px] sm:px-5 lg:px-8 print:bg-white print:p-0 print:text-black ${t.page}`}
+      className={`${PAGE} print:bg-white print:p-0 print:text-black`}
     >
       <Toaster
         position="top-right"
-        toastOptions={{ style: { fontSize: "14px" } }}
+        toastOptions={{ style: { fontSize: 14 } }}
       />
 
-      <div className="mx-auto max-w-6xl space-y-4">
-        {/* Header */}
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <button
-              onClick={() => navigate("/bike-services")}
-              className={`mb-2 inline-flex items-center gap-1.5 text-[12px] font-medium ${t.muted} hover:text-blue-600 print:hidden`}
-            >
-              <ArrowLeft size={14} /> Back to services
-            </button>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-[16px] font-semibold">{title}</h1>
-              <span
-                className={`rounded-full px-2 py-0.5 text-[12px] font-medium ring-1 ring-inset ${toneCls(statusTone(service.status), isDark)}`}
-              >
-                {service.status || "Pending"}
-              </span>
-              {service.priority && service.priority !== "Normal" && (
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-medium ring-1 ring-inset ${toneCls(["High", "Urgent"].includes(service.priority) ? "rose" : "gray", isDark)}`}
-                >
-                  <Flag size={11} /> {service.priority}
-                </span>
-              )}
-            </div>
-            <p className={`text-[12px] ${t.muted}`}>
-              Service #{service.id} · {client.ownerName || "Unknown customer"}
-              {client.regNumber ? ` · ${client.regNumber}` : ""}
-            </p>
+      <div className="mx-auto max-w-7xl space-y-4 sm:space-y-5">
+        {/* ── header ── */}
+        <div className="space-y-3">
+          <div className="print:hidden">
+            <BackLink to="/bike-services" label="Services" isDark={isDark} />
           </div>
-
-          <div className="grid grid-cols-3 gap-2 sm:flex print:hidden">
-            {service.approvalStatus === "READY_SENT" ? (
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0">
               <span
-                className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-3 text-[14px] font-medium ring-1 ring-inset ${toneCls("emerald", isDark)}`}
+                className={`mb-2 inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-[12px] font-black uppercase tracking-[0.2em] ${
+                  isDark
+                    ? "border-white/10 bg-white/5 text-white"
+                    : "border-slate-200 bg-white text-[#001F3F]"
+                }`}
               >
-                <CheckCircle size={14} />{" "}
-                <span className="hidden sm:inline">Ready alert</span> sent
+                <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+                Job card #{service.id}
               </span>
-            ) : (
-              <button
-                onClick={() => setConfirmReady(true)}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-indigo-600 px-3 text-[14px] font-medium text-white hover:bg-indigo-700"
+              <div className="flex flex-wrap items-center gap-2">
+                <h1
+                  className={`text-[16px] font-black uppercase tracking-tight ${t.heading}`}
+                >
+                  {title}
+                </h1>
+                <span className={`${pill} ${toneCls(statusTone(service.status))}`}>
+                  {service.status || "Pending"}
+                </span>
+                {service.priority && service.priority !== "Normal" && (
+                  <span
+                    className={`${pill} inline-flex items-center gap-1 ${toneCls(["High", "Urgent"].includes(service.priority) ? "rose" : "gray")}`}
+                  >
+                    <FiFlag size={12} /> {service.priority}
+                  </span>
+                )}
+              </div>
+              <p
+                className={`mt-0.5 text-[12px] font-medium sm:text-[14px] ${t.muted}`}
               >
-                <CheckCircle size={14} />{" "}
-                <span className="hidden sm:inline">Mark</span> ready
+                {client.ownerName || "Unknown customer"}
+                {[client.bikeBrand, client.bikeModel].filter(Boolean).length
+                  ? ` · ${[client.bikeBrand, client.bikeModel].filter(Boolean).join(" ")}`
+                  : ""}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 sm:flex print:hidden">
+              {service.approvalStatus === "READY_SENT" ? (
+                <span
+                  className={`${btnBase} h-10 border-2 px-4 ${toneCls("emerald")}`}
+                >
+                  <FiCheckCircle size={14} />{" "}
+                  <span className="hidden sm:inline">Ready alert</span> sent
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmReady(true)}
+                  className={`${btnBase} h-10 bg-green-600 px-4 text-white shadow-lg hover:bg-green-700`}
+                >
+                  <FiCheckCircle size={14} />{" "}
+                  <span className="hidden sm:inline">Mark</span> ready
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className={`${btnBase} h-10 border-2 px-4 ${t.btnGhost}`}
+              >
+                <FiPrinter size={14} /> Print
               </button>
-            )}
-            <button
-              onClick={() => window.print()}
-              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-md border px-3 text-[14px] font-medium ${t.btn2}`}
-            >
-              <Printer size={14} /> Print
-            </button>
-            <button
-              onClick={() => navigate(`/bike-services/${id}/edit`)}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-blue-600 px-3 text-[14px] font-medium text-white hover:bg-blue-700"
-            >
-              <Edit2 size={14} /> Edit
-            </button>
+              <button
+                type="button"
+                onClick={() => navigate(`/bike-services/${id}/edit`)}
+                className={`${btnBase} h-10 px-4 ${t.btnPrimary} shadow-lg`}
+              >
+                <FiEdit size={14} /> Edit
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* ---------- LEFT ---------- */}
-          <div className="space-y-4 lg:col-span-2">
-            {/* Job info */}
-            <Card t={t} icon={Wrench} title="Job details">
-              <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
-                <Spec t={t} label="Category">
-                  {service.category?.name || service.categoryText || "—"}
-                </Spec>
-                <Spec t={t} label="Sub-service">
-                  {service.subService?.name || service.subServiceText || "—"}
-                </Spec>
-                <Spec t={t} label="Mechanic">
-                  {service.assignedMechanic || "Unassigned"}
-                </Spec>
-                <Spec t={t} label="In date" icon={Calendar}>
-                  {fmtDate(service.inDate)}
-                </Spec>
-                <Spec t={t} label="Expected delivery" icon={Clock}>
-                  {fmtDate(service.expectedDelivery)}
-                </Spec>
-                <Spec t={t} label="Out date" icon={Calendar}>
-                  {fmtDate(service.outDate)}
-                </Spec>
+          <div className="min-w-0 space-y-4 sm:space-y-5">
+            {/* job info */}
+            <Card isDark={isDark} icon={FiTool} title="Job details" subtitle="Work, mechanic and dates">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiLayers}
+                  label="Category"
+                  value={service.category?.name || service.categoryText}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiTool}
+                  label="Sub-service"
+                  value={service.subService?.name || service.subServiceText}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiUserCheck}
+                  label="Mechanic"
+                  value={service.assignedMechanic || "Unassigned"}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiCalendar}
+                  label="In date"
+                  value={fmtDate(service.inDate)}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiClock}
+                  label="Expected delivery"
+                  value={fmtDate(service.expectedDelivery)}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiCalendar}
+                  label="Out date"
+                  value={fmtDate(service.outDate)}
+                />
               </div>
 
               {service.notes && (
-                <div
-                  className={`mt-4 rounded-md border px-3 py-2.5 ${isDark ? "border-amber-500/20 bg-amber-500/10" : "border-amber-200 bg-amber-50"}`}
-                >
-                  <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-amber-600">
-                    <FileText size={12} /> Notes
+                <div className="mt-3 rounded-xl border-2 border-amber-500/30 bg-amber-500/10 px-3 py-2.5">
+                  <p className="flex items-center gap-1.5 text-[12px] font-black uppercase tracking-[0.2em] text-amber-600">
+                    <FiFileText size={12} /> Notes
                   </p>
-                  <p
-                    className={`mt-1 whitespace-pre-wrap text-[14px] ${isDark ? "text-gray-200" : "text-gray-700"}`}
-                  >
+                  <p className={`mt-1 whitespace-pre-wrap text-[14px] ${t.body}`}>
                     {service.notes}
                   </p>
                 </div>
               )}
             </Card>
 
-            {/* Items */}
+            {/* items */}
             <Card
-              t={t}
-              icon={Package}
+              isDark={isDark}
+              icon={FiPackage}
               title="Parts & labour"
-              right={
-                <span className={`text-[12px] ${t.muted}`}>
-                  {items.length} item{items.length === 1 ? "" : "s"}
-                </span>
-              }
+              subtitle={`${items.length} item${items.length === 1 ? "" : "s"}`}
               flush
             >
               {items.length === 0 ? (
-                <p className={`px-4 py-8 text-center text-[14px] ${t.muted}`}>
+                <p className={`px-4 py-10 text-center text-[14px] font-semibold ${t.muted}`}>
                   No parts or labour added yet.
                 </p>
               ) : (
                 <>
                   {/* desktop */}
                   <div className="hidden overflow-x-auto sm:block">
-                    <table className="min-w-full text-left">
-                      <thead className={t.thead}>
-                        <tr className="text-[12px] font-medium uppercase tracking-wide">
-                          <th className="px-4 py-2 font-medium">Item</th>
-                          <th className="px-4 py-2 text-right font-medium">
-                            Qty
-                          </th>
-                          <th className="px-4 py-2 text-right font-medium">
-                            Rate
-                          </th>
-                          <th className="px-4 py-2 text-right font-medium">
-                            GST
-                          </th>
-                          <th className="px-4 py-2 text-right font-medium">
-                            Total
-                          </th>
+                    <table className="w-full border-collapse text-left">
+                      <thead>
+                        <tr
+                          className={`border-b-2 ${t.line} ${isDark ? "bg-white/5" : "bg-[#F8FAFC]"}`}
+                        >
+                          {["Item", "Qty", "Rate", "GST", "Total"].map(
+                            (h, i) => (
+                              <th
+                                key={h}
+                                className={`whitespace-nowrap px-4 py-3 text-[12px] font-black uppercase tracking-[0.15em] text-slate-400 ${i ? "text-right" : ""}`}
+                              >
+                                {h}
+                              </th>
+                            ),
+                          )}
                         </tr>
                       </thead>
-                      <tbody
-                        className={`divide-y ${isDark ? "divide-white/5" : "divide-gray-100"}`}
-                      >
+                      <tbody>
                         {items.map((item, idx) => (
-                          <tr key={item.id || idx} className="text-[14px]">
-                            <td className="px-4 py-2.5">
+                          <tr
+                            key={item.id || idx}
+                            className={`border-b last:border-0 ${isDark ? "border-white/5" : "border-[#E2E8F0]"}`}
+                          >
+                            <td className="px-4 py-3">
                               <div className="flex items-center gap-2">
                                 <span
-                                  className={`rounded px-1.5 py-0.5 text-[12px] font-medium ring-1 ring-inset ${toneCls(item.type === "Part" ? "blue" : "emerald", isDark)}`}
+                                  className={`rounded-md border px-1.5 py-px text-[12px] font-bold ${toneCls(item.type === "Part" ? "blue" : "emerald")}`}
                                 >
                                   {item.type}
                                 </span>
-                                <span>{item.name}</span>
+                                <span className={`text-[14px] font-semibold ${t.heading}`}>
+                                  {item.name}
+                                </span>
                               </div>
                             </td>
-                            <td className="px-4 py-2.5 text-right tabular-nums">
+                            <td className={`px-4 py-3 text-right text-[14px] tabular-nums ${t.body}`}>
                               {item.quantity}
                             </td>
-                            <td className="px-4 py-2.5 text-right tabular-nums">
+                            <td className={`px-4 py-3 text-right text-[14px] tabular-nums ${t.body}`}>
                               {money(item.unitPrice)}
                             </td>
-                            <td
-                              className={`px-4 py-2.5 text-right text-[12px] tabular-nums ${t.muted}`}
-                            >
+                            <td className={`px-4 py-3 text-right text-[12px] tabular-nums ${t.muted}`}>
                               {Number(item.cgst || 0) + Number(item.sgst || 0)}%
                             </td>
-                            <td className="px-4 py-2.5 text-right font-medium tabular-nums">
+                            <td className={`px-4 py-3 text-right text-[14px] font-black tabular-nums ${t.heading}`}>
                               {money(item.total)}
                             </td>
                           </tr>
@@ -420,16 +428,16 @@ export default function ServiceDetails() {
                     </table>
                   </div>
                   {/* mobile */}
-                  <ul
-                    className={`divide-y sm:hidden ${isDark ? "divide-white/5" : "divide-gray-100"}`}
-                  >
+                  <div className="space-y-2 p-3 sm:hidden">
                     {items.map((item, idx) => (
-                      <li
+                      <div
                         key={item.id || idx}
-                        className="flex items-start justify-between gap-3 px-4 py-2.5"
+                        className={`flex items-start justify-between gap-3 rounded-xl border-2 p-3 ${t.inner}`}
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-[14px]">{item.name}</p>
+                          <p className={`truncate text-[14px] font-bold ${t.heading}`}>
+                            {item.name || item.type}
+                          </p>
                           <p className={`text-[12px] ${t.muted}`}>
                             {item.type} · {item.quantity} ×{" "}
                             {money(item.unitPrice)}
@@ -438,83 +446,85 @@ export default function ServiceDetails() {
                               : ""}
                           </p>
                         </div>
-                        <p className="shrink-0 text-[14px] font-medium">
+                        <p className={`shrink-0 text-[14px] font-black ${t.heading}`}>
                           {money(item.total)}
                         </p>
-                      </li>
+                      </div>
                     ))}
-                  </ul>
+                  </div>
                 </>
               )}
             </Card>
 
-            {/* Customer */}
+            {/* customer */}
             <Card
-              t={t}
-              icon={User}
+              isDark={isDark}
+              icon={FiUser}
               title="Customer & bike"
+              subtitle="Who this job is for"
               right={
                 client.id && (
                   <button
+                    type="button"
                     onClick={() => navigate(`/bikes/${client.id}`)}
-                    className="inline-flex items-center gap-0.5 text-[12px] font-medium text-blue-600 hover:underline print:hidden"
+                    className={`${btnBase} h-8 border-2 px-3 print:hidden ${t.btnGhost}`}
                   >
-                    View client <ChevronRight size={12} />
+                    View client <FiChevronRight size={12} />
                   </button>
                 )
               }
             >
-              <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-                <Spec t={t} label="Owner" icon={User}>
-                  {client.ownerName || "—"}
-                </Spec>
-                <Spec t={t} label="Phone" icon={Phone}>
-                  {client.phone ? (
-                    <a href={`tel:${client.phone}`} className="hover:underline">
-                      {client.phone}
-                    </a>
-                  ) : (
-                    "—"
-                  )}
-                </Spec>
-                <Spec t={t} label="Email" icon={Mail}>
-                  {client.email ? (
-                    <a
-                      href={`mailto:${client.email}`}
-                      className="break-all hover:underline"
-                    >
-                      {client.email}
-                    </a>
-                  ) : (
-                    "—"
-                  )}
-                </Spec>
-                <Spec t={t} label="Bike" icon={Bike}>
-                  {[client.bikeBrand, client.bikeModel]
-                    .filter(Boolean)
-                    .join(" ") || "—"}
-                  {client.regNumber && (
-                    <span
-                      className={`ml-2 rounded border px-1.5 font-mono text-[12px] ${t.chip}`}
-                    >
-                      {client.regNumber}
-                    </span>
-                  )}
-                </Spec>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiUser}
+                  label="Owner"
+                  value={client.ownerName}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiPhone}
+                  label="Phone"
+                  value={client.phone}
+                  href={client.phone && `tel:${client.phone}`}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiMail}
+                  label="Email"
+                  value={client.email}
+                  href={client.email && `mailto:${client.email}`}
+                />
+                <div className={`flex items-center gap-3 rounded-xl border-2 p-3 ${t.inner}`}>
+                  <div
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${t.chipNavy}`}
+                  >
+                    <Bike size={12} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">
+                      Bike
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className={`truncate text-[14px] font-bold ${t.heading}`}>
+                        {[client.bikeBrand, client.bikeModel]
+                          .filter(Boolean)
+                          .join(" ") || "—"}
+                      </p>
+                      <Plate value={client.regNumber} size="sm" />
+                    </div>
+                  </div>
+                </div>
               </div>
             </Card>
 
-            {/* Photos */}
+            {/* photos */}
             {media.length > 0 && (
               <Card
-                t={t}
-                icon={ImageIcon}
+                isDark={isDark}
+                icon={FiImage}
                 title="Photos"
-                right={
-                  <span className={`text-[12px] ${t.muted}`}>
-                    {media.length}
-                  </span>
-                }
+                subtitle={`${media.length} file${media.length === 1 ? "" : "s"}`}
               >
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
                   {media.map((m, idx) => {
@@ -526,7 +536,7 @@ export default function ServiceDetails() {
                         href={src}
                         target="_blank"
                         rel="noreferrer"
-                        className={`group relative aspect-square overflow-hidden rounded-md border ${t.border}`}
+                        className={`group relative aspect-square overflow-hidden rounded-xl border-2 ${t.inner}`}
                         title={m.fileName}
                       >
                         <img
@@ -544,78 +554,77 @@ export default function ServiceDetails() {
           </div>
 
           {/* ---------- RIGHT ---------- */}
-          <div className="space-y-4">
-            {/* Billing */}
-            <Card t={t} icon={IndianRupee} title="Billing">
-              <dl className="space-y-1.5 text-[14px]">
-                <Row t={t} label="Parts" value={money(service.partsSubtotal)} />
-                <Row
-                  t={t}
-                  label="Labour"
-                  value={money(service.laborSubtotal)}
-                />
-                <Row t={t} label="CGST" value={money(service.cgstTotal)} />
-                <Row t={t} label="SGST" value={money(service.sgstTotal)} />
+          <div className="space-y-4 sm:space-y-5">
+            {/* billing */}
+            <Card isDark={isDark} icon={FaRupeeSign} title="Billing" subtitle="Totals for this job">
+              <dl className="space-y-2 text-[14px]">
+                <Row isDark={isDark} label="Parts" value={money(service.partsSubtotal)} />
+                <Row isDark={isDark} label="Labour" value={money(service.laborSubtotal)} />
+                <Row isDark={isDark} label="CGST" value={money(service.cgstTotal)} />
+                <Row isDark={isDark} label="SGST" value={money(service.sgstTotal)} />
                 {Number(service.discount) > 0 && (
                   <Row
-                    t={t}
+                    isDark={isDark}
                     label={`Discount${service.discountType === "Percentage" ? " (%)" : ""}`}
                     value={`− ${money(service.discount)}`}
-                    accent="text-rose-500"
+                    accent="text-red-500"
                   />
                 )}
                 {Number(service.advancePaid) > 0 && (
                   <Row
-                    t={t}
+                    isDark={isDark}
                     label="Advance paid"
                     value={`− ${money(service.advancePaid)}`}
-                    accent="text-emerald-600"
+                    accent="text-green-600"
                   />
                 )}
               </dl>
-              <div className={`mt-3 space-y-1.5 border-t pt-3 ${t.border}`}>
-                <div className="flex items-baseline justify-between">
-                  <span className="text-[14px] font-semibold">Grand total</span>
-                  <span className="text-[16px] font-semibold">
+              <div
+                className={`mt-3 grid grid-cols-2 gap-3 rounded-xl border-2 p-3 ${t.inner}`}
+              >
+                <div>
+                  <p className="text-[12px] font-black uppercase tracking-[0.2em] text-slate-400">
+                    Grand total
+                  </p>
+                  <p className={`text-[16px] font-black ${t.heading}`}>
                     {money(service.grandTotal)}
-                  </span>
+                  </p>
                 </div>
-                <div className="flex items-baseline justify-between">
-                  <span className={`text-[14px] ${t.muted}`}>Balance due</span>
-                  <span
-                    className={`text-[16px] font-semibold ${Number(service.balanceDue) > 0 && !isPaid ? "text-rose-500" : "text-emerald-600"}`}
+                <div>
+                  <p className="text-[12px] font-black uppercase tracking-[0.2em] text-slate-400">
+                    Balance due
+                  </p>
+                  <p
+                    className={`text-[16px] font-black ${Number(service.balanceDue) > 0 && !isPaid ? "text-red-500" : "text-green-600"}`}
                   >
                     {isPaid ? "Paid" : money(service.balanceDue)}
-                  </span>
+                  </p>
                 </div>
               </div>
 
-              {/* Invoice status */}
-              <div className={`mt-3 rounded-md px-3 py-2 ${t.soft}`}>
+              {/* invoice status */}
+              <div className={`mt-3 rounded-xl border-2 px-3 py-2.5 ${t.inner}`}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className={`text-[12px] ${t.muted}`}>Invoice</span>
+                  <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400">
+                    Invoice
+                  </span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[12px] font-medium uppercase ring-1 ring-inset ${toneCls(
+                    className={`${pill} uppercase ${toneCls(
                       ["sent", "paid"].includes(service.invoiceStatus)
                         ? "emerald"
                         : service.invoiceStatus === "generated"
                           ? "blue"
                           : "gray",
-                      isDark,
                     )}`}
                   >
                     {service.invoiceStatus || "draft"}
                   </span>
                 </div>
                 {hasInvoice && (
-                  <p className={`mt-1 text-[12px] ${t.muted}`}>
+                  <p className={`mt-1 text-[12px] font-semibold ${t.muted}`}>
                     #{service.bikeInvoice.invoiceNumber}
                     {service.paymentStatus && (
-                      <span
-                        className={
-                          isPaid ? "text-emerald-600" : "text-rose-500"
-                        }
-                      >
+                      <span className={isPaid ? "text-green-600" : "text-red-500"}>
                         {" "}
                         · {service.paymentStatus}
                       </span>
@@ -629,38 +638,41 @@ export default function ServiceDetails() {
 
               {hasInvoice ? (
                 <button
+                  type="button"
                   onClick={() =>
                     navigate(
                       `/bill/${service.bikeInvoiceId || service.bikeInvoice.id}`,
                     )
                   }
-                  className={`mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md border text-[14px] font-medium print:hidden ${t.btn2}`}
+                  className={`${btnBase} mt-3 h-10 w-full border-2 print:hidden ${t.btnGhost}`}
                 >
-                  <Receipt size={14} /> View invoice
+                  <FiFileText size={14} /> View invoice
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={goToInvoice}
-                  className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-emerald-600 text-[14px] font-medium text-white hover:bg-emerald-700 print:hidden"
+                  className={`${btnBase} mt-3 h-10 w-full bg-green-600 text-white hover:bg-green-700 print:hidden`}
                 >
-                  <Receipt size={14} /> Create invoice
+                  <FiFileText size={14} /> Create invoice
                 </button>
               )}
             </Card>
 
-            {/* WhatsApp approval */}
+            {/* whatsapp approval */}
             <Card
-              t={t}
+              isDark={isDark}
               icon={FaWhatsapp}
-              iconClass="text-emerald-500"
+              iconTone="bg-green-500/10 text-green-500"
               title="Customer approval"
+              subtitle="Sent on WhatsApp"
               className="print:hidden"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className={`text-[12px] ${t.muted}`}>Status</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[12px] font-medium ring-1 ring-inset ${toneCls(approval?.tone || "gray", isDark)}`}
-                >
+                <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400">
+                  Status
+                </span>
+                <span className={`${pill} ${toneCls(approval?.tone || "gray")}`}>
                   {approval?.label || "Not sent"}
                 </span>
               </div>
@@ -670,26 +682,25 @@ export default function ServiceDetails() {
                 </p>
               )}
               {service.approvalNote && (
-                <p
-                  className={`mt-2 rounded-md px-3 py-2 text-[12px] ${t.soft}`}
-                >
+                <p className={`mt-2 rounded-xl border-2 px-3 py-2 text-[12px] ${t.inner} ${t.body}`}>
                   “{service.approvalNote}”
                 </p>
               )}
               {waError && (
-                <p className="mt-2 text-[12px] text-rose-500">{waError}</p>
+                <p className="mt-2 text-[12px] font-semibold text-red-500">{waError}</p>
               )}
 
               <button
+                type="button"
                 disabled={
                   sendingWhatsApp ||
                   ["PENDING", "APPROVED"].includes(service.approvalStatus)
                 }
                 onClick={handleSendWhatsAppApproval}
-                className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-emerald-600 text-[14px] font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className={`${btnBase} mt-3 h-10 w-full bg-green-600 text-white hover:bg-green-700`}
               >
                 {sendingWhatsApp ? (
-                  <Loader2 size={14} className="animate-spin" />
+                  <FiLoader size={14} className="animate-spin" />
                 ) : (
                   <FaWhatsapp size={14} />
                 )}
@@ -712,88 +723,71 @@ export default function ServiceDetails() {
         </div>
       </div>
 
-      {/* Ready confirm */}
-      {confirmReady && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 print:hidden">
-          <div
-            className={`w-full max-w-sm rounded-lg border p-5 shadow-xl ${t.card}`}
-          >
-            <h3 className="text-[16px] font-semibold">Mark bike as ready?</h3>
-            <p
-              className={`mt-1.5 text-[14px] ${isDark ? "text-gray-300" : "text-gray-600"}`}
-            >
-              {client.ownerName || "The customer"} will get a WhatsApp message
-              that the bike is ready, and this service will be marked as{" "}
-              <b>Paid</b>.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                onClick={() => setConfirmReady(false)}
-                disabled={sendingReady}
-                className={`h-9 rounded-md border px-4 text-[14px] font-medium ${t.btn2}`}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSendReadyAlert}
-                disabled={sendingReady}
-                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-indigo-600 px-4 text-[14px] font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
-              >
-                {sendingReady && <Loader2 size={14} className="animate-spin" />}
-                Notify & mark paid
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        isDark={isDark}
+        open={confirmReady}
+        tone="success"
+        title="Mark bike as ready?"
+        message={`${client.ownerName || "The customer"} will get a WhatsApp message that the bike is ready, and this service will be marked as Paid.`}
+        confirmText="Notify & mark paid"
+        busy={sendingReady}
+        onCancel={() => !sendingReady && setConfirmReady(false)}
+        onConfirm={handleSendReadyAlert}
+      />
     </div>
   );
 }
 
 /* ---------- building blocks ---------- */
 function Card({
-  t,
+  isDark,
   icon: Icon,
-  iconClass = "text-blue-600",
+  iconTone,
   title,
+  subtitle,
   right,
   children,
   flush,
   className = "",
 }) {
+  const t = tk(isDark);
   return (
     <section
-      className={`overflow-hidden rounded-lg border print:break-inside-avoid print:border-gray-300 ${t.card} ${className}`}
+      className={`overflow-hidden rounded-2xl border-2 print:break-inside-avoid print:border-gray-300 ${t.card} ${className}`}
     >
       <div
-        className={`flex items-center justify-between gap-3 border-b px-4 py-2.5 ${t.border}`}
+        className={`flex items-center gap-3 border-b-2 px-4 py-3 sm:px-5 ${t.cardHead}`}
       >
-        <h2 className="flex items-center gap-2 text-[14px] font-semibold">
-          <Icon size={15} className={iconClass} /> {title}
-        </h2>
+        <div
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${iconTone || t.chipNavy}`}
+        >
+          <Icon size={14} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h2
+            className={`truncate text-[14px] font-black uppercase tracking-tight ${t.heading}`}
+          >
+            {title}
+          </h2>
+          {subtitle && (
+            <p className={`truncate text-[12px] font-medium ${t.muted}`}>
+              {subtitle}
+            </p>
+          )}
+        </div>
         {right}
       </div>
-      <div className={flush ? "" : "p-4"}>{children}</div>
+      <div className={flush ? "" : "p-4 sm:p-5"}>{children}</div>
     </section>
   );
 }
 
-function Spec({ t, label, icon: Icon, children }) {
-  return (
-    <div className="min-w-0">
-      <p className={`flex items-center gap-1 text-[12px] ${t.muted}`}>
-        {Icon && <Icon size={11} />} {label}
-      </p>
-      <div className="text-[14px] font-medium">{children}</div>
-    </div>
-  );
-}
-
-function Row({ t, label, value, accent }) {
+function Row({ isDark, label, value, accent }) {
+  const t = tk(isDark);
   return (
     <div className="flex items-center justify-between">
-      <dt className={t.muted}>{label}</dt>
-      <dd className={`tabular-nums ${accent || ""}`}>{value}</dd>
+      <dt className={`font-medium ${t.muted}`}>{label}</dt>
+      <dd className={`font-bold tabular-nums ${accent || t.heading}`}>{value}</dd>
     </div>
   );
 }

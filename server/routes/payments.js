@@ -1,3 +1,4 @@
+//  src/server/routes/payments.js
 import express from "express";
 import Razorpay from "razorpay";
 import crypto from "crypto";
@@ -219,16 +220,20 @@ router.post("/create-subscription", async (req, res) => {
     let isTrialStart = false;
     const DAY = 24 * 60 * 60 * 1000;
 
+    // 🆕 skipTrial: plan was paid upfront (in-app upgrade) – never start a trial.
+    // It only removes the free period, so the client can't use it to pay less.
+    const skipTrial = req.body?.skipTrial === true;
+
     if (pricing) {
-      if (pricing.isTrialTier) {
+      if (pricing.isTrialTier && !skipTrial) {
         // Premium: 30-day free trial for new customers, then billed every N months
         if (!isUpgrade && useTrial) {
           startAt = Math.floor((Date.now() + FREE_TRIAL_DAYS * DAY) / 1000);
           isTrialStart = true;
         }
       } else {
-        // Customise: first N months already paid via the one-time order,
-        // so recurring billing starts after that period.
+        // Paid upfront (non-trial tier, or skipTrial): first N months already
+        // paid via the one-time order, so recurring billing starts after that period.
         const firstPeriodEnd = addInterval(new Date(), pricing.billingPeriod);
         startAt = Math.floor(firstPeriodEnd.getTime() / 1000);
       }

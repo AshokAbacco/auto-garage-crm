@@ -2,29 +2,52 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
-  Edit2,
-  Phone,
-  Mail,
-  MapPin,
-  ArrowLeft,
-  X,
-  Trash2,
-  Save,
-  Bike,
-  RotateCw,
-  AlertCircle,
-  IndianRupee,
-  Wrench,
-  Calendar,
-  Plus,
-  FileText,
-  ChevronRight,
-  Image as ImageIcon,
-} from "lucide-react";
+  FiEdit,
+  FiPhone,
+  FiMail,
+  FiMapPin,
+  FiX,
+  FiTrash2,
+  FiSave,
+  FiLoader,
+  FiAlertCircle,
+  FiDollarSign,
+  FiTool,
+  FiCalendar,
+  FiPlus,
+  FiFileText,
+  FiChevronRight,
+  FiImage,
+  FiCreditCard,
+  FiHash,
+  FiDroplet,
+  FiUser,
+  FiUserCheck,
+} from "react-icons/fi";
+import { BsFuelPumpFill } from "react-icons/bs";
+import { Bike } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { Toaster, toast } from "react-hot-toast";
 import { useTheme } from "../../contexts/ThemeContext";
 import api from "../../utils/axiosInstance";
+import {
+  PAGE,
+  BackLink,
+  BikeImage,
+  Plate,
+  InfoItem,
+  SectionCard,
+  FieldLabel,
+  ConfirmDialog,
+  PageLoader,
+  EmptyState,
+  tk,
+  btnBase,
+  btnDanger,
+  inputClass,
+  textAreaClass,
+  statusClass,
+} from "../bikeUi";
 
 /** Reg. / chassis numbers: CAPITAL letters + digits only */
 const toCode = (value = "") =>
@@ -49,60 +72,12 @@ const imageSrc = (img) => {
   return `${import.meta.env.VITE_API_BASE_URL || ""}${img}`;
 };
 
-const getTokens = (isDark) =>
-  isDark
-    ? {
-        page: "bg-gray-900 text-gray-100",
-        card: "bg-gray-800 border-gray-700",
-        border: "border-gray-700",
-        muted: "text-gray-400",
-        faint: "text-gray-500",
-        input:
-          "bg-gray-900 border-gray-600 text-gray-100 placeholder:text-gray-500 focus:border-blue-400 focus:ring-blue-400/20",
-        btn2: "border-gray-600 text-gray-200 hover:bg-gray-700",
-        row: "hover:bg-white/[0.03]",
-        chip: "bg-gray-900 text-gray-200 border-gray-600",
-        soft: "bg-gray-900/50",
-      }
-    : {
-        page: "bg-gray-50 text-gray-800",
-        card: "bg-white border-gray-200",
-        border: "border-gray-200",
-        muted: "text-gray-500",
-        faint: "text-gray-400",
-        input:
-          "bg-white border-gray-300 text-gray-800 placeholder:text-gray-400 focus:border-blue-500 focus:ring-blue-500/15",
-        btn2: "border-gray-300 text-gray-700 hover:bg-gray-50",
-        row: "hover:bg-gray-50",
-        chip: "bg-gray-100 text-gray-700 border-gray-200",
-        soft: "bg-gray-50",
-      };
-
-const statusTone = (status, isDark) => {
-  const s = String(status || "").toLowerCase();
-  if (["completed", "paid"].includes(s))
-    return isDark
-      ? "bg-emerald-500/10 text-emerald-300 ring-emerald-400/20"
-      : "bg-emerald-50 text-emerald-700 ring-emerald-600/20";
-  if (["in progress"].includes(s))
-    return isDark
-      ? "bg-blue-500/10 text-blue-300 ring-blue-400/20"
-      : "bg-blue-50 text-blue-700 ring-blue-600/20";
-  if (["cancelled"].includes(s))
-    return isDark
-      ? "bg-rose-500/10 text-rose-300 ring-rose-400/20"
-      : "bg-rose-50 text-rose-700 ring-rose-600/20";
-  return isDark
-    ? "bg-amber-500/10 text-amber-300 ring-amber-400/20"
-    : "bg-amber-50 text-amber-700 ring-amber-600/20";
-};
-
 export default function ClientDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const { isDark } = useTheme();
-  const t = getTokens(isDark);
+  const t = tk(isDark);
 
   const [client, setClient] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -293,29 +268,32 @@ export default function ClientDetail() {
   /* ---------------- states ---------------- */
   if (loading) {
     return (
-      <div
-        className={`flex min-h-screen items-center justify-center ${t.page}`}
-      >
-        <RotateCw className="h-6 w-6 animate-spin text-blue-500" />
+      <div className={PAGE}>
+        <PageLoader isDark={isDark} text="Loading client…" />
       </div>
     );
   }
 
   if (error || !client) {
     return (
-      <div className={`min-h-screen p-6 ${t.page}`}>
+      <div className={PAGE}>
         <Toaster />
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <AlertCircle size={28} className="mb-3 text-rose-500" />
-          <p className="text-[14px] font-medium">
-            {error || "Client not found"}
-          </p>
-          <button
-            onClick={() => navigate("/bike-clients")}
-            className="mt-4 h-9 rounded-md bg-blue-600 px-4 text-[14px] font-medium text-white hover:bg-blue-700"
-          >
-            Back to clients
-          </button>
+        <div className="mx-auto max-w-xl pt-10">
+          <EmptyState
+            isDark={isDark}
+            icon={FiAlertCircle}
+            title="Client not found"
+            text={error || "This client may have been removed."}
+            action={
+              <button
+                type="button"
+                onClick={() => navigate("/bike-clients")}
+                className={`${btnBase} h-10 px-4 ${t.btnPrimary}`}
+              >
+                Back to clients
+              </button>
+            }
+          />
         </div>
       </div>
     );
@@ -336,49 +314,56 @@ export default function ClientDetail() {
   const gallery = [mainImage, ...damageImages].filter(Boolean);
 
   const tabs = [
-    { key: "services", label: "Services", count: clientServices.length },
-    { key: "invoices", label: "Invoices", count: clientInvoices.length },
-    { key: "photos", label: "Photos", count: gallery.length },
+    {
+      key: "services",
+      label: "Services",
+      icon: FiTool,
+      count: clientServices.length,
+    },
+    {
+      key: "invoices",
+      label: "Invoices",
+      icon: FiFileText,
+      count: clientInvoices.length,
+    },
+    { key: "photos", label: "Photos", icon: FiImage, count: gallery.length },
   ];
 
+  const inputCls = inputClass(isDark);
+
   return (
-    <div
-      className={`min-h-screen px-3 py-4 text-[14px] sm:px-5 lg:px-8 ${t.page}`}
-    >
+    <div className={PAGE}>
       <Toaster
         position="top-right"
-        toastOptions={{ style: { fontSize: "14px" } }}
+        toastOptions={{ style: { fontSize: 14 } }}
       />
 
-      <div className="mx-auto max-w-6xl space-y-4">
-        {/* Top bar */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            onClick={() => navigate("/bike-clients")}
-            className={`inline-flex items-center gap-1.5 self-start text-[12px] font-medium ${t.muted} hover:text-blue-600`}
-          >
-            <ArrowLeft size={14} /> Back to clients
-          </button>
+      <div className="mx-auto max-w-7xl space-y-4 sm:space-y-5">
+        {/* ── top actions ── */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <BackLink to="/bike-clients" label="Clients" isDark={isDark} />
 
-          <div className="grid grid-cols-3 gap-2 sm:flex">
+          <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto">
             {isEditMode ? (
               <>
                 <span className="hidden sm:block" />
                 <button
+                  type="button"
                   onClick={cancelEdit}
-                  className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-md border px-3 text-[14px] font-medium ${t.btn2}`}
+                  className={`${btnBase} h-10 border-2 px-4 ${t.btnGhost}`}
                 >
-                  <X size={14} /> Cancel
+                  <FiX size={14} /> Cancel
                 </button>
                 <button
+                  type="button"
                   onClick={handleUpdateClient}
                   disabled={saving}
-                  className="col-span-2 inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-blue-600 px-4 text-[14px] font-medium text-white hover:bg-blue-700 disabled:opacity-60 sm:col-span-1"
+                  className={`${btnBase} col-span-2 h-10 px-4 ${t.btnPrimary} shadow-lg sm:col-span-1`}
                 >
                   {saving ? (
-                    <RotateCw size={14} className="animate-spin" />
+                    <FiLoader size={14} className="animate-spin" />
                   ) : (
-                    <Save size={14} />
+                    <FiSave size={14} />
                   )}
                   {saving ? "Saving…" : "Save changes"}
                 </button>
@@ -386,57 +371,64 @@ export default function ClientDetail() {
             ) : (
               <>
                 <button
+                  type="button"
                   onClick={handleManualWhatsApp}
                   disabled={sendingWa}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-emerald-600 px-3 text-[14px] font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
+                  className={`${btnBase} h-10 bg-green-600 px-4 text-white shadow-lg hover:bg-green-700`}
                   title="Send 'Vehicle Received' on WhatsApp"
                 >
-                  <FaWhatsapp size={14} />{" "}
-                  <span className="hidden sm:inline">Send</span> Receipt
+                  {sendingWa ? (
+                    <FiLoader size={14} className="animate-spin" />
+                  ) : (
+                    <FaWhatsapp size={14} />
+                  )}{" "}
+                  Receipt
                 </button>
                 <button
+                  type="button"
                   onClick={() => setIsEditMode(true)}
-                  className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-md border px-3 text-[14px] font-medium ${t.btn2}`}
+                  className={`${btnBase} h-10 px-4 ${t.btnPrimary} shadow-lg`}
                 >
-                  <Edit2 size={14} /> Edit
+                  <FiEdit size={14} /> Edit
                 </button>
                 <button
+                  type="button"
                   onClick={() => setConfirmDelete(true)}
-                  className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-md border px-3 text-[14px] font-medium ${isDark ? "border-gray-600 text-rose-300 hover:bg-rose-500/10" : "border-gray-300 text-rose-600 hover:bg-rose-50"}`}
+                  className={`${btnBase} h-10 px-4 ${btnDanger}`}
                 >
-                  <Trash2 size={14} /> Delete
+                  <FiTrash2 size={14} /> Delete
                 </button>
               </>
             )}
           </div>
         </div>
 
-        {/* Summary */}
-        <div className={`overflow-hidden rounded-lg border ${t.card}`}>
-          <div className="grid grid-cols-1 md:grid-cols-[280px_1fr]">
-            {/* Photo */}
-            <div
-              className={`relative flex h-48 items-center justify-center md:h-full md:min-h-[220px] ${t.soft} border-b md:border-b-0 md:border-r ${t.border}`}
-            >
-              {imageSrc(activeImage || mainImage) ? (
-                <img
-                  src={imageSrc(activeImage || mainImage)}
-                  alt={bikeName}
-                  className="h-full w-full object-contain p-3"
-                />
-              ) : (
-                <Bike size={40} className={t.faint} />
-              )}
+        {/* ── hero ── */}
+        <div className={`overflow-hidden rounded-2xl border-2 ${t.card}`}>
+          <div className="grid grid-cols-1 md:grid-cols-5">
+            {/* photo */}
+            <div className="relative md:col-span-2">
+              <BikeImage
+                key={activeImage || mainImage}
+                src={imageSrc(activeImage || mainImage)}
+                className="h-52 w-full !object-contain sm:h-64 md:h-full md:min-h-[280px]"
+                label={bikeName}
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#000814]/60 via-transparent to-transparent md:bg-gradient-to-r" />
+              <div className="absolute left-3 top-3">
+                <Plate value={toCode(client.regNumber)} />
+              </div>
               {gallery.length > 1 && (
-                <div className="absolute bottom-2 left-2 right-2 flex gap-1.5 overflow-x-auto">
+                <div className="absolute bottom-3 left-3 right-3 flex gap-1.5 overflow-x-auto">
                   {gallery.slice(0, 6).map((img, i) => (
                     <button
                       key={i}
+                      type="button"
                       onClick={() => setActiveImage(img)}
-                      className={`h-9 w-9 shrink-0 overflow-hidden rounded border-2 bg-white ${
+                      className={`h-10 w-10 shrink-0 overflow-hidden rounded-lg border-2 bg-white ${
                         (activeImage || mainImage) === img
-                          ? "border-blue-500"
-                          : "border-transparent opacity-80 hover:opacity-100"
+                          ? "border-white shadow-lg"
+                          : "border-transparent opacity-70 hover:opacity-100"
                       }`}
                     >
                       <img
@@ -450,517 +442,497 @@ export default function ClientDetail() {
               )}
             </div>
 
-            {/* Details */}
-            <div className="p-4 sm:p-5">
-              {!isEditMode ? (
-                <>
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h1 className="truncate text-[16px] font-semibold">
-                        {fullName}
-                      </h1>
-                      <p className={`text-[14px] ${t.muted}`}>{bikeName}</p>
-                    </div>
-                    {client.regNumber && (
-                      <span
-                        className={`rounded border px-2 py-1 font-mono text-[14px] font-semibold tracking-wider ${t.chip}`}
-                      >
-                        {toCode(client.regNumber)}
-                      </span>
-                    )}
-                  </div>
-
-                  <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-                    <Info t={t} icon={Phone} label="Phone">
-                      {client.phone ? (
-                        <a
-                          href={`tel:${client.phone}`}
-                          className="hover:underline"
-                        >
-                          {client.phone}
-                        </a>
-                      ) : (
-                        "—"
-                      )}
-                    </Info>
-                    <Info t={t} icon={Mail} label="Email">
-                      {client.email ? (
-                        <a
-                          href={`mailto:${client.email}`}
-                          className="break-all hover:underline"
-                        >
-                          {client.email}
-                        </a>
-                      ) : (
-                        "—"
-                      )}
-                    </Info>
-                    <Info
-                      t={t}
-                      icon={MapPin}
-                      label="Address"
-                      className="sm:col-span-2"
-                    >
-                      {client.address || "—"}
-                    </Info>
-                  </dl>
-
-                  <div
-                    className={`mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t pt-4 sm:grid-cols-4 ${t.border}`}
-                  >
-                    <Spec t={t} label="Chassis / VIN" mono>
-                      {toCode(client.vin) || "—"}
-                    </Spec>
-                    <Spec t={t} label="Year">
-                      {client.bikeYear || "—"}
-                    </Spec>
-                    <Spec t={t} label="Colour">
-                      {client.color || "—"}
-                    </Spec>
-                    <Spec t={t} label="Fuel">
-                      {client.fuel || "—"}
-                    </Spec>
-                  </div>
-                </>
-              ) : (
-                <div className="space-y-4">
-                  <div>
-                    <p
-                      className={`mb-2 text-[12px] font-semibold uppercase tracking-wide ${t.muted}`}
-                    >
-                      Customer
-                    </p>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <EditField
-                        t={t}
-                        label="Owner name"
-                        required
-                        name="ownerName"
-                        value={formData.ownerName}
-                        onChange={handleChange}
-                      />
-                      <EditField
-                        t={t}
-                        label="Phone"
-                        required
-                        name="phone"
-                        type="tel"
-                        value={formData.phone}
-                        onChange={handleChange}
-                      />
-                      <EditField
-                        t={t}
-                        label="Email"
-                        name="email"
-                        type="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                      />
-                      <EditField
-                        t={t}
-                        label="Address"
-                        name="address"
-                        value={formData.address}
-                        onChange={handleChange}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <p
-                      className={`mb-2 text-[12px] font-semibold uppercase tracking-wide ${t.muted}`}
-                    >
-                      Bike
-                    </p>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <EditField
-                        t={t}
-                        label="Brand"
-                        name="bikeBrand"
-                        value={formData.bikeBrand}
-                        onChange={handleChange}
-                      />
-                      <EditField
-                        t={t}
-                        label="Model"
-                        name="bikeModel"
-                        value={formData.bikeModel}
-                        onChange={handleChange}
-                      />
-                      <EditField
-                        t={t}
-                        label="Registration number"
-                        required
-                        name="regNumber"
-                        value={formData.regNumber}
-                        onChange={handleCodeChange}
-                        code
-                        maxLength={15}
-                        placeholder="KA01AB1234"
-                      />
-                      <EditField
-                        t={t}
-                        label="Chassis / VIN number"
-                        name="vin"
-                        value={formData.vin}
-                        onChange={handleCodeChange}
-                        code
-                        maxLength={25}
-                      />
-                      <EditField
-                        t={t}
-                        label="Year"
-                        name="bikeYear"
-                        type="number"
-                        value={formData.bikeYear}
-                        onChange={handleChange}
-                      />
-                      <div className="grid grid-cols-2 gap-3">
-                        <EditField
-                          t={t}
-                          label="Colour"
-                          name="color"
-                          value={formData.color}
-                          onChange={handleChange}
-                        />
-                        <div>
-                          <label className="mb-1 block text-[12px] font-medium">
-                            Fuel
-                          </label>
-                          <select
-                            name="fuel"
-                            value={formData.fuel || ""}
-                            onChange={handleChange}
-                            className={`h-9 w-full rounded-md border px-3 text-[14px] outline-none focus:ring-2 ${t.input}`}
-                          >
-                            <option value="">Select</option>
-                            <option value="Petrol">Petrol</option>
-                            <option value="Electric">Electric</option>
-                            <option value="Hybrid">Hybrid</option>
-                            <option value="CNG">CNG</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-[12px] font-medium">
-                      Notes
-                    </label>
-                    <textarea
-                      name="notes"
-                      value={formData.notes || ""}
-                      onChange={handleChange}
-                      rows={3}
-                      className={`w-full resize-none rounded-md border px-3 py-2 text-[14px] outline-none focus:ring-2 ${t.input}`}
-                    />
-                  </div>
+            {/* details */}
+            <div className="space-y-5 p-4 sm:p-6 md:col-span-3">
+              <div className="flex items-start gap-3">
+                <div
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-[16px] font-black shadow-lg ${t.chipNavy}`}
+                >
+                  {fullName.charAt(0).toUpperCase()}
                 </div>
-              )}
+                <div className="min-w-0">
+                  <h1
+                    className={`truncate text-[16px] font-black uppercase tracking-tight ${t.heading}`}
+                  >
+                    {fullName}
+                  </h1>
+                  <p
+                    className={`truncate text-[14px] font-semibold ${t.muted}`}
+                  >
+                    {bikeName}
+                    {client.bikeYear ? (
+                      <span className="font-light italic">
+                        {" "}
+                        · {client.bikeYear}
+                      </span>
+                    ) : null}
+                  </p>
+                  <span className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-green-500/30 bg-green-500/10 px-2 py-px text-[12px] font-bold text-green-600">
+                    <span className="h-1.5 w-1.5 rounded-full bg-green-500" />{" "}
+                    Active
+                  </span>
+                </div>
+              </div>
+
+              <div
+                className={`grid grid-cols-2 gap-3 rounded-xl border-2 p-3 sm:grid-cols-4 ${t.inner}`}
+              >
+                <HeroStat isDark={isDark} label="Services">
+                  {clientServices.length}
+                </HeroStat>
+                <HeroStat isDark={isDark} label="Last service">
+                  {fmtDate(lastService)}
+                </HeroStat>
+                <HeroStat isDark={isDark} label="Total billed">
+                  {money(totalBilled)}
+                </HeroStat>
+                <HeroStat isDark={isDark} label="Pending" danger>
+                  {money(balanceDue)}
+                </HeroStat>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <Spec
+                  isDark={isDark}
+                  icon={BsFuelPumpFill}
+                  label="Fuel"
+                  value={client.fuel}
+                />
+                <Spec
+                  isDark={isDark}
+                  icon={FiDroplet}
+                  label="Colour"
+                  value={client.color}
+                />
+                <Spec
+                  isDark={isDark}
+                  icon={FiCalendar}
+                  label="Year"
+                  value={client.bikeYear}
+                />
+                <Spec
+                  isDark={isDark}
+                  icon={Bike}
+                  label="Brand"
+                  value={client.bikeBrand || client.vehicleMake}
+                />
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Stats */}
-        {!isEditMode && (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat
-              t={t}
-              icon={Wrench}
-              tone="text-blue-600"
-              label="Services"
-              value={clientServices.length}
-            />
-            <Stat
-              t={t}
-              icon={Calendar}
-              tone="text-indigo-600"
-              label="Last service"
-              value={fmtDate(lastService)}
-            />
-            <Stat
-              t={t}
-              icon={IndianRupee}
-              tone="text-emerald-600"
-              label="Total billed"
-              value={money(totalBilled)}
-            />
-            <Stat
-              t={t}
-              icon={AlertCircle}
-              tone="text-rose-600"
-              label="Pending"
-              value={money(balanceDue)}
-            />
-          </div>
-        )}
-
-        {/* Notes (view) */}
-        {!isEditMode && client.notes && (
-          <div
-            className={`rounded-lg border px-4 py-3 ${isDark ? "border-amber-500/20 bg-amber-500/10" : "border-amber-200 bg-amber-50"}`}
-          >
-            <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-amber-600">
-              <FileText size={12} /> Notes
-            </p>
-            <p
-              className={`mt-1 whitespace-pre-wrap text-[14px] ${isDark ? "text-gray-200" : "text-gray-700"}`}
+        {isEditMode ? (
+          /* ── inline edit ── */
+          <div className="space-y-4 sm:space-y-5">
+            <SectionCard
+              isDark={isDark}
+              icon={FiUser}
+              step="01"
+              title="Customer"
+              subtitle="Contact details"
             >
-              {client.notes}
-            </p>
-          </div>
-        )}
-
-        {/* Tabs */}
-        {!isEditMode && (
-          <div className={`overflow-hidden rounded-lg border ${t.card}`}>
-            <div
-              className={`flex items-center justify-between gap-2 border-b px-2 ${t.border}`}
-            >
-              <div className="flex overflow-x-auto">
-                {tabs.map((tab) => (
-                  <button
-                    key={tab.key}
-                    onClick={() => setActiveTab(tab.key)}
-                    className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-[14px] font-medium transition ${
-                      activeTab === tab.key
-                        ? "border-blue-600 text-blue-600"
-                        : `border-transparent ${t.muted} hover:text-blue-600`
-                    }`}
-                  >
-                    {tab.label}
-                    <span
-                      className={`rounded-full px-1.5 text-[12px] ${isDark ? "bg-gray-700" : "bg-gray-100"}`}
-                    >
-                      {tab.count}
-                    </span>
-                  </button>
-                ))}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <EditField
+                  isDark={isDark}
+                  label="Owner name"
+                  required
+                  name="ownerName"
+                  value={formData.ownerName}
+                  onChange={handleChange}
+                />
+                <EditField
+                  isDark={isDark}
+                  label="Phone"
+                  required
+                  name="phone"
+                  type="tel"
+                  value={formData.phone}
+                  onChange={handleChange}
+                />
+                <EditField
+                  isDark={isDark}
+                  label="Email"
+                  name="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                />
+                <EditField
+                  isDark={isDark}
+                  label="Address"
+                  name="address"
+                  value={formData.address}
+                  onChange={handleChange}
+                />
               </div>
-              {activeTab !== "photos" && (
-                <button
-                  onClick={() =>
-                    activeTab === "services"
-                      ? navigate("/bike-services/add", {
-                          state: { bikeId: Number(id) },
-                        })
-                      : navigate("/bill/new", {
-                          state: {
-                            bikeId: Number(id),
-                            clientName: fullName,
-                            vehicle: bikeName,
-                          },
-                        })
-                  }
-                  className="mr-1 inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-blue-600 px-3 text-[12px] font-medium text-white hover:bg-blue-700"
+            </SectionCard>
+
+            <SectionCard
+              isDark={isDark}
+              icon={Bike}
+              step="02"
+              title="Bike"
+              subtitle="Make, model and registration"
+            >
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <EditField
+                  isDark={isDark}
+                  label="Brand"
+                  name="bikeBrand"
+                  value={formData.bikeBrand}
+                  onChange={handleChange}
+                />
+                <EditField
+                  isDark={isDark}
+                  label="Model"
+                  name="bikeModel"
+                  value={formData.bikeModel}
+                  onChange={handleChange}
+                />
+                <EditField
+                  isDark={isDark}
+                  label="Registration number"
+                  required
+                  name="regNumber"
+                  value={formData.regNumber}
+                  onChange={handleCodeChange}
+                  code
+                  maxLength={15}
+                  placeholder="KA01AB1234"
+                />
+                <EditField
+                  isDark={isDark}
+                  label="Chassis / VIN number"
+                  name="vin"
+                  value={formData.vin}
+                  onChange={handleCodeChange}
+                  code
+                  maxLength={25}
+                />
+                <EditField
+                  isDark={isDark}
+                  label="Year"
+                  name="bikeYear"
+                  type="number"
+                  value={formData.bikeYear}
+                  onChange={handleChange}
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <EditField
+                    isDark={isDark}
+                    label="Colour"
+                    name="color"
+                    value={formData.color}
+                    onChange={handleChange}
+                  />
+                  <div className="min-w-0">
+                    <FieldLabel isDark={isDark} label="Fuel" />
+                    <select
+                      name="fuel"
+                      value={formData.fuel || ""}
+                      onChange={handleChange}
+                      className={`${inputCls} cursor-pointer`}
+                    >
+                      <option value="">Select</option>
+                      <option value="Petrol">Petrol</option>
+                      <option value="Electric">Electric</option>
+                      <option value="Hybrid">Hybrid</option>
+                      <option value="CNG">CNG</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              isDark={isDark}
+              icon={FiFileText}
+              step="03"
+              title="Notes"
+              subtitle="Anything worth remembering"
+            >
+              <textarea
+                name="notes"
+                value={formData.notes || ""}
+                onChange={handleChange}
+                rows={3}
+                className={textAreaClass(isDark)}
+              />
+            </SectionCard>
+          </div>
+        ) : (
+          <>
+            {/* ── contact & bike info ── */}
+            <div className={`overflow-hidden rounded-2xl border-2 ${t.card}`}>
+              <div
+                className={`flex items-center gap-3 border-b-2 px-4 py-3 sm:px-5 ${t.cardHead}`}
+              >
+                <FiUserCheck size={14} className={t.heading} />
+                <h2
+                  className={`text-[14px] font-black uppercase tracking-tight ${t.heading}`}
                 >
-                  <Plus size={13} />{" "}
-                  {activeTab === "services" ? "New service" : "New invoice"}
-                </button>
-              )}
+                  Contact & bike
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-4">
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiPhone}
+                  label="Phone"
+                  value={client.phone}
+                  href={client.phone && `tel:${client.phone}`}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiMail}
+                  label="Email"
+                  value={client.email}
+                  href={client.email && `mailto:${client.email}`}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiMapPin}
+                  label="Address"
+                  value={client.address}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiCalendar}
+                  label="Last service"
+                  value={fmtDate(lastService)}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiCreditCard}
+                  label="Registration"
+                  value={toCode(client.regNumber)}
+                  mono
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiHash}
+                  label="VIN / Chassis"
+                  value={toCode(client.vin)}
+                  mono
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={Bike}
+                  label="Bike"
+                  value={bikeName}
+                />
+                <InfoItem
+                  isDark={isDark}
+                  icon={FiUser}
+                  label="Received by"
+                  value={client.receiverName}
+                />
+              </div>
             </div>
 
-            {/* Services */}
-            {activeTab === "services" &&
-              (clientServices.length ? (
-                <ul
-                  className={`divide-y ${isDark ? "divide-white/5" : "divide-gray-100"}`}
+            {/* notes */}
+            {client.notes && (
+              <div className="rounded-2xl border-2 border-amber-500/30 bg-amber-500/10 px-4 py-3">
+                <p className="flex items-center gap-1.5 text-[12px] font-black uppercase tracking-[0.2em] text-amber-600">
+                  <FiFileText size={12} /> Notes
+                </p>
+                <p
+                  className={`mt-1 whitespace-pre-wrap text-[14px] ${t.body}`}
                 >
-                  {clientServices.map((s) => (
-                    <li key={s.id}>
-                      <button
-                        onClick={() => navigate(`/bike-services/${s.id}`)}
-                        className={`flex w-full items-center gap-3 px-4 py-3 text-left transition ${t.row}`}
-                      >
-                        <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${isDark ? "bg-blue-500/15 text-blue-300" : "bg-blue-50 text-blue-600"}`}
-                        >
-                          <Wrench size={15} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[14px] font-medium">
-                            {s.subService?.name ||
-                              s.subServiceText ||
-                              s.category?.name ||
-                              s.categoryText ||
-                              "Service"}
-                          </p>
-                          <p className={`truncate text-[12px] ${t.muted}`}>
-                            {fmtDate(s.inDate || s.createdAt)}
-                            {s.assignedMechanic
-                              ? ` · ${s.assignedMechanic}`
-                              : ""}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-[14px] font-medium">
-                            {money(s.grandTotal)}
-                          </p>
-                          <span
-                            className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-medium ring-1 ring-inset ${statusTone(s.status, isDark)}`}
-                          >
-                            {s.status || "Pending"}
-                          </span>
-                        </div>
-                        <ChevronRight
-                          size={15}
-                          className={`shrink-0 ${t.faint}`}
-                        />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <Empty
-                  t={t}
-                  icon={Wrench}
-                  text="No services yet for this bike."
-                />
-              ))}
+                  {client.notes}
+                </p>
+              </div>
+            )}
 
-            {/* Invoices */}
-            {activeTab === "invoices" &&
-              (clientInvoices.length ? (
-                <ul
-                  className={`divide-y ${isDark ? "divide-white/5" : "divide-gray-100"}`}
+            {/* ── tabs ── */}
+            <div className={`overflow-hidden rounded-2xl border-2 ${t.card}`}>
+              <div
+                className={`flex flex-col gap-3 border-b-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4 ${t.cardHead}`}
+              >
+                <div
+                  className={`flex gap-1 overflow-x-auto rounded-xl border-2 p-1 ${isDark ? "border-white/10 bg-[#000814]/40" : "border-[#CBD5E1] bg-white"}`}
                 >
-                  {clientInvoices.map((inv) => (
-                    <li key={inv.id}>
+                  {tabs.map((tab) => {
+                    const on = activeTab === tab.key;
+                    return (
                       <button
-                        onClick={() => navigate(`/bill/${inv.id}`)}
-                        className={`flex w-full items-center gap-3 px-4 py-3 text-left transition ${t.row}`}
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setActiveTab(tab.key)}
+                        className={`flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-black uppercase tracking-wider transition ${
+                          on
+                            ? t.chipNavy
+                            : `${t.muted} ${isDark ? "hover:text-white" : "hover:text-[#001F3F]"}`
+                        }`}
                       >
-                        <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${isDark ? "bg-emerald-500/15 text-emerald-300" : "bg-emerald-50 text-emerald-600"}`}
-                        >
-                          <IndianRupee size={15} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-mono text-[14px] font-medium">
-                            #{inv.invoiceNumber || inv.id}
-                          </p>
-                          <p className={`truncate text-[12px] ${t.muted}`}>
-                            {fmtDate(inv.createdAt)}
-                            {inv.paymentMode ? ` · ${inv.paymentMode}` : ""}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-[14px] font-medium">
-                            {money(inv.grandTotal || inv.totalAmount)}
-                          </p>
+                        <tab.icon size={12} />
+                        {tab.label}
+                        {tab.count > 0 && (
                           <span
-                            className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-medium ring-1 ring-inset ${statusTone(inv.status, isDark)}`}
+                            className={`rounded-md px-1.5 text-[12px] ${on ? (isDark ? "bg-[#001F3F]/10" : "bg-white/20") : isDark ? "bg-white/10" : "bg-slate-100"}`}
                           >
-                            {inv.status || "Pending"}
+                            {tab.count}
                           </span>
-                        </div>
-                        <ChevronRight
-                          size={15}
-                          className={`shrink-0 ${t.faint}`}
-                        />
+                        )}
                       </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <Empty
-                  t={t}
-                  icon={IndianRupee}
-                  text="No invoices yet for this bike."
-                />
-              ))}
-
-            {/* Photos */}
-            {activeTab === "photos" &&
-              (gallery.length ? (
-                <div className="grid grid-cols-3 gap-2 p-3 sm:grid-cols-5 lg:grid-cols-6">
-                  {gallery.map((img, i) => (
-                    <a
-                      key={i}
-                      href={imageSrc(img)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={`group relative aspect-square overflow-hidden rounded-md border ${t.border}`}
-                    >
-                      <img
-                        src={imageSrc(img)}
-                        alt=""
-                        className="h-full w-full object-cover transition group-hover:scale-105"
-                      />
-                      <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 text-[12px] text-white">
-                        {i === 0 && mainImage
-                          ? "Bike"
-                          : `Damage ${mainImage ? i : i + 1}`}
-                      </span>
-                    </a>
-                  ))}
+                    );
+                  })}
                 </div>
-              ) : (
-                <Empty
-                  t={t}
-                  icon={ImageIcon}
-                  text="No photos added. Use Edit on the client form to add some."
-                />
-              ))}
-          </div>
+                {activeTab === "services" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate("/bike-services/add", {
+                        state: { bikeId: Number(id) },
+                      })
+                    }
+                    className={`${btnBase} h-9 px-4 ${t.btnPrimary}`}
+                  >
+                    <FiPlus size={14} /> Add service
+                  </button>
+                )}
+                {activeTab === "invoices" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate("/bill/new", {
+                        state: {
+                          bikeId: Number(id),
+                          clientName: fullName,
+                          vehicle: bikeName,
+                        },
+                      })
+                    }
+                    className={`${btnBase} h-9 bg-green-600 px-4 text-white hover:bg-green-700`}
+                  >
+                    <FiPlus size={14} /> Create invoice
+                  </button>
+                )}
+              </div>
+
+              <div className="p-3 sm:p-4">
+                {/* services */}
+                {activeTab === "services" &&
+                  (clientServices.length ? (
+                    <div className="space-y-2">
+                      {clientServices.map((s) => (
+                        <Row
+                          key={s.id}
+                          isDark={isDark}
+                          icon={FiTool}
+                          onClick={() => navigate(`/bike-services/${s.id}`)}
+                          title={
+                            s.subService?.name ||
+                            s.subServiceText ||
+                            s.category?.name ||
+                            s.categoryText ||
+                            "Service"
+                          }
+                          meta={`${fmtDate(s.inDate || s.createdAt)}${
+                            s.assignedMechanic ? ` · ${s.assignedMechanic}` : ""
+                          }`}
+                          amount={money(s.grandTotal)}
+                          status={s.status || "Pending"}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <Empty
+                      isDark={isDark}
+                      icon={FiTool}
+                      text="No services yet for this bike."
+                    />
+                  ))}
+
+                {/* invoices */}
+                {activeTab === "invoices" &&
+                  (clientInvoices.length ? (
+                    <div className="space-y-2">
+                      {clientInvoices.map((inv) => (
+                        <Row
+                          key={inv.id}
+                          isDark={isDark}
+                          icon={FiDollarSign}
+                          onClick={() => navigate(`/bill/${inv.id}`)}
+                          title={`Invoice #${inv.invoiceNumber || inv.id}`}
+                          mono
+                          meta={`${fmtDate(inv.createdAt)}${
+                            inv.paymentMode ? ` · ${inv.paymentMode}` : ""
+                          }`}
+                          amount={money(inv.grandTotal || inv.totalAmount)}
+                          status={inv.status || "Pending"}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <Empty
+                      isDark={isDark}
+                      icon={FiDollarSign}
+                      text="No invoices yet for this bike."
+                    />
+                  ))}
+
+                {/* photos */}
+                {activeTab === "photos" &&
+                  (gallery.length ? (
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-6">
+                      {gallery.map((img, i) => (
+                        <a
+                          key={i}
+                          href={imageSrc(img)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={`group relative aspect-square overflow-hidden rounded-xl border-2 ${t.inner}`}
+                        >
+                          <img
+                            src={imageSrc(img)}
+                            alt=""
+                            className="h-full w-full object-cover transition group-hover:scale-105"
+                          />
+                          <span className="absolute bottom-1 left-1 rounded bg-[#000814]/70 px-1.5 text-[12px] font-bold text-white">
+                            {i === 0 && mainImage
+                              ? "Bike"
+                              : `Damage ${mainImage ? i : i + 1}`}
+                          </span>
+                        </a>
+                      ))}
+                    </div>
+                  ) : (
+                    <Empty
+                      isDark={isDark}
+                      icon={FiImage}
+                      text="No photos added. Use Edit on the client form to add some."
+                    />
+                  ))}
+              </div>
+            </div>
+          </>
         )}
       </div>
 
-      {/* Delete confirm */}
-      {confirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div
-            className={`w-full max-w-sm rounded-lg border p-5 shadow-xl ${t.card}`}
-          >
-            <h3 className="text-[16px] font-semibold">Delete client?</h3>
-            <p
-              className={`mt-1.5 text-[14px] ${isDark ? "text-gray-300" : "text-gray-600"}`}
-            >
-              <b>{fullName}</b> ({toCode(client.regNumber) || "no reg."}) will
-              be removed.
-            </p>
-            <p className="mt-1 text-[12px] text-rose-500">
-              This can't be undone.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                onClick={() => setConfirmDelete(false)}
-                className={`h-9 rounded-md border px-4 text-[14px] font-medium ${t.btn2}`}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDeleteClient}
-                className="h-9 rounded-md bg-rose-600 px-4 text-[14px] font-medium text-white hover:bg-rose-700"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        isDark={isDark}
+        open={confirmDelete}
+        title="Delete client?"
+        message={`${fullName} (${toCode(client.regNumber) || "no reg."}) will be removed. This can't be undone.`}
+        confirmText="Delete"
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={handleDeleteClient}
+      />
     </div>
   );
 }
 
 /* ---------- small building blocks (outside the component so inputs keep focus) ---------- */
-function Info({ t, icon: Icon, label, children, className = "" }) {
-  return (
-    <div className={`flex items-start gap-2.5 ${className}`}>
-      <Icon size={14} className={`mt-0.5 shrink-0 ${t.faint}`} />
-      <div className="min-w-0">
-        <dt className={`text-[12px] ${t.muted}`}>{label}</dt>
-        <dd className="text-[14px]">{children}</dd>
-      </div>
-    </div>
-  );
-}
-
-function Spec({ t, label, children, mono }) {
+function HeroStat({ isDark, label, children, danger }) {
+  const t = tk(isDark);
   return (
     <div className="min-w-0">
-      <p className={`text-[12px] ${t.muted}`}>{label}</p>
+      <p className="truncate text-[12px] font-bold uppercase tracking-[0.15em] text-slate-400">
+        {label}
+      </p>
       <p
-        className={`truncate text-[14px] font-medium ${mono ? "font-mono tracking-wide" : ""}`}
+        className={`truncate text-[16px] font-black ${danger ? "text-red-500" : t.heading}`}
       >
         {children}
       </p>
@@ -968,29 +940,72 @@ function Spec({ t, label, children, mono }) {
   );
 }
 
-function Stat({ t, icon: Icon, tone, label, value }) {
+function Spec({ isDark, icon: Icon, label, value }) {
+  const t = tk(isDark);
   return (
-    <div className={`rounded-lg border p-3.5 ${t.card}`}>
-      <div className="flex items-center justify-between gap-2">
-        <span className={`truncate text-[12px] ${t.muted}`}>{label}</span>
-        <Icon size={14} className={`shrink-0 ${tone}`} />
-      </div>
-      <div className="mt-1 truncate text-[16px] font-semibold">{value}</div>
+    <div className={`rounded-xl border-2 p-2.5 ${t.inner}`}>
+      <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-slate-400">
+        <Icon size={12} /> {label}
+      </p>
+      <p className={`mt-0.5 truncate text-[14px] font-bold ${t.heading}`}>
+        {value || "—"}
+      </p>
     </div>
   );
 }
 
-function Empty({ t, icon: Icon, text }) {
+function Row({ isDark, icon: Icon, title, meta, amount, status, onClick, mono }) {
+  const t = tk(isDark);
   return (
-    <div className="px-4 py-10 text-center">
-      <Icon size={20} className={`mx-auto ${t.faint}`} />
-      <p className={`mt-2 text-[14px] ${t.muted}`}>{text}</p>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex w-full items-center gap-3 rounded-xl border-2 p-3 text-left transition ${t.inner} ${t.hoverRow}`}
+    >
+      <div
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${t.chipNavy}`}
+      >
+        <Icon size={14} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p
+          className={`truncate text-[14px] font-bold ${t.heading} ${mono ? "font-mono" : ""}`}
+        >
+          {title}
+        </p>
+        <p className={`truncate text-[12px] font-medium ${t.muted}`}>{meta}</p>
+      </div>
+      <div className="shrink-0 text-right">
+        <p className={`text-[14px] font-black ${t.heading}`}>{amount}</p>
+        {status && (
+          <span
+            className={`mt-0.5 inline-block rounded-full border px-2 py-px text-[12px] font-bold ${statusClass(status)}`}
+          >
+            {status}
+          </span>
+        )}
+      </div>
+      <FiChevronRight size={14} className="shrink-0 text-slate-400" />
+    </button>
+  );
+}
+
+function Empty({ isDark, icon: Icon, text }) {
+  const t = tk(isDark);
+  return (
+    <div className="py-10 text-center">
+      <div
+        className={`mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl ${isDark ? "bg-white/5 text-slate-500" : "bg-[#F8FAFC] text-slate-400"}`}
+      >
+        <Icon size={16} />
+      </div>
+      <p className={`text-[14px] font-semibold ${t.muted}`}>{text}</p>
     </div>
   );
 }
 
 function EditField({
-  t,
+  isDark,
   label,
   required,
   name,
@@ -1002,11 +1017,8 @@ function EditField({
   placeholder,
 }) {
   return (
-    <div>
-      <label className="mb-1 block text-[12px] font-medium">
-        {label}
-        {required && <span className="ml-0.5 text-rose-500">*</span>}
-      </label>
+    <div className="min-w-0">
+      <FieldLabel isDark={isDark} label={label} required={required} />
       <input
         type={type}
         name={name}
@@ -1016,9 +1028,10 @@ function EditField({
         placeholder={placeholder}
         autoComplete="off"
         {...(code ? { autoCapitalize: "characters", spellCheck: false } : {})}
-        className={`h-9 w-full rounded-md border px-3 text-[14px] outline-none transition focus:ring-2 ${t.input} ${
-          code ? "font-mono uppercase tracking-wide" : ""
-        }`}
+        className={inputClass(
+          isDark,
+          code ? "font-mono uppercase tracking-wide" : "",
+        )}
       />
     </div>
   );

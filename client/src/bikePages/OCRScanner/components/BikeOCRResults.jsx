@@ -7,6 +7,7 @@ import {
     FiLoader,
     FiZap,
 } from "react-icons/fi";
+import { tk, btnBase, smallInputClass } from "../../bikeUi";
 
 const OCRResults = ({
     isDark,
@@ -140,183 +141,141 @@ const OCRResults = ({
 
     const displayData = isEditing ? editedData : parsedData || {};
 
-    return (
-        <div
-            className={`rounded-3xl border shadow-xl ${isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
-                }`}
+    const t = tk(isDark);
+    const saveBtn = (
+        <button
+            type="button"
+            onClick={handleSaveClick}
+            disabled={isSaving}
+            className={`${btnBase} h-10 px-4 ${t.btnPrimary} shadow-lg`}
         >
-            {/* Header */}
+            {isSaving ? (
+                <FiLoader size={14} className="animate-spin" />
+            ) : (
+                <FiSave size={14} />
+            )}
+            {isSaving ? "Saving…" : "Save"}
+        </button>
+    );
+
+    return (
+        <div className="space-y-5">
+            {/* Toolbar */}
             <div
-                className={`p-6 border-b flex items-center justify-between ${isDark
-                        ? "border-gray-700 bg-gradient-to-r from-gray-800 to-gray-700"
-                        : "border-gray-200 bg-gradient-to-r from-green-600 to-teal-600"
-                    }`}
+                className={`flex flex-col gap-3 rounded-xl border-2 p-3 sm:flex-row sm:items-center sm:justify-between ${t.inner}`}
             >
                 <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                        <FiFileText className="text-white" size={24} />
+                    <div
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${t.chipNavy}`}
+                    >
+                        <FiFileText size={14} />
                     </div>
-                    <div>
-                        <h2 className="text-2xl font-bold text-white">
-                            Extracted Information
-                        </h2>
-                        <p className="text-sm text-white/80">
+                    <div className="min-w-0">
+                        <p className={`text-[14px] font-black ${t.heading}`}>
+                            Extracted information
+                        </p>
+                        <p className={`text-[12px] font-medium ${t.muted}`}>
                             Review, edit or auto-fill missing RC details
                         </p>
                     </div>
                 </div>
 
-                <div className="flex gap-2 flex-wrap">
+                <div className="grid grid-cols-2 gap-2 sm:flex">
                     <button
+                        type="button"
                         onClick={handleAutoFill}
-                        className="flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:shadow-lg"
+                        className={`${btnBase} col-span-2 h-10 border-2 px-4 ${t.btnGhost}`}
                     >
-                        <FiZap /> Auto-Fill Missing Fields
+                        <FiZap size={14} /> Auto-fill missing
                     </button>
 
                     {!isEditing ? (
-                        <>
-                            <button
-                                onClick={() => setIsEditing(true)}
-                                className="bg-white/20 hover:bg-white/30 text-white px-5 py-3 rounded-xl font-semibold flex items-center gap-2"
-                            >
-                                <FiEdit /> Edit
-                            </button>
-                            <button
-                                onClick={handleSaveClick}
-                                disabled={isSaving}
-                                className={`px-5 py-3 rounded-xl font-semibold flex items-center gap-2 ${isSaving
-                                        ? "bg-gray-300 text-gray-600 cursor-not-allowed"
-                                        : "bg-white text-green-600 hover:shadow-lg"
-                                    }`}
-                            >
-                                {isSaving ? (
-                                    <>
-                                        <FiLoader className="animate-spin" /> Saving...
-                                    </>
-                                ) : (
-                                    <>
-                                        <FiSave /> Save
-                                    </>
-                                )}
-                            </button>
-                        </>
+                        <button
+                            type="button"
+                            onClick={() => setIsEditing(true)}
+                            className={`${btnBase} h-10 border-2 px-4 ${t.btnGhost}`}
+                        >
+                            <FiEdit size={14} /> Edit
+                        </button>
                     ) : (
-                        <>
-                            <button
-                                onClick={() => setIsEditing(false)}
-                                className="bg-white/20 hover:bg-white/30 text-white px-5 py-3 rounded-xl font-semibold flex items-center gap-2"
-                            >
-                                <FiX /> Cancel
-                            </button>
-                            <button
-                                onClick={handleSaveClick}
-                                disabled={isSaving}
-                                className={`px-5 py-3 rounded-xl font-semibold flex items-center gap-2 ${isSaving
-                                        ? "bg-gray-300 text-gray-600 cursor-not-allowed"
-                                        : "bg-white text-green-600 hover:shadow-lg"
-                                    }`}
-                            >
-                                {isSaving ? (
-                                    <>
-                                        <FiLoader className="animate-spin" /> Saving...
-                                    </>
-                                ) : (
-                                    <>
-                                        <FiSave /> Save
-                                    </>
-                                )}
-                            </button>
-                        </>
+                        <button
+                            type="button"
+                            onClick={() => setIsEditing(false)}
+                            className={`${btnBase} h-10 border-2 px-4 ${t.btnGhost}`}
+                        >
+                            <FiX size={14} /> Cancel
+                        </button>
                     )}
+                    {saveBtn}
                 </div>
             </div>
 
             {/* Body */}
-            <div className="p-6 space-y-10">
-                {Object.entries(groupedFields).map(([section, keys]) => (
-                    <div key={section}>
-                        <h3
-                            className={`text-lg font-bold mb-4 ${isDark ? "text-gray-200" : "text-gray-800"
-                                }`}
-                        >
-                            {section}
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {keys.map((key) => (
-                                <div
-                                    key={key}
-                                    className={`p-4 rounded-xl border ${isDark
-                                            ? "bg-gray-700/50 border-gray-600"
-                                            : "bg-gray-50 border-gray-200"
-                                        }`}
-                                >
-                                    <label
-                                        className={`block text-xs font-bold uppercase tracking-wide mb-2 ${isDark ? "text-gray-400" : "text-gray-600"
-                                            }`}
-                                    >
-                                        {fieldLabels[key]}
-                                    </label>
-                                    {isEditing ? (
-                                        <input
-                                            type="text"
-                                            value={
-                                                editedData?.[key] ||
-                                                autoFillFallback(fieldLabels[key]) ||
-                                                ""
-                                            }
-                                            onChange={(e) =>
-                                                handleInputChange(key, e.target.value)
-                                            }
-                                            className={`w-full px-3 py-2 rounded-lg border font-medium ${isDark
-                                                    ? "bg-gray-600 border-gray-500 text-white"
-                                                    : "bg-white border-gray-300 text-gray-900"
-                                                }`}
-                                            placeholder="Enter value"
-                                        />
-                                    ) : (
-                                        <p
-                                            className={`font-semibold ${displayData?.[key]
-                                                    ? isDark
-                                                        ? "text-white"
-                                                        : "text-gray-900"
-                                                    : isDark
-                                                        ? "text-gray-500"
-                                                        : "text-gray-400"
-                                                }`}
-                                        >
-                                            {displayData?.[key] || "Not found"}
-                                        </p>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                ))}
-
-                {/* Raw OCR Text */}
-                {rawOcrText && (
-                    <div
-                        className={`mt-6 rounded-xl p-6 ${isDark
-                                ? "bg-gray-700 border border-gray-600"
-                                : "bg-gray-50 border border-gray-200"
-                            }`}
-                    >
+            {Object.entries(groupedFields).map(([section, keys]) => (
+                <div key={section}>
+                    <div className="mb-2 flex items-center gap-3">
                         <h4
-                            className={`font-bold mb-2 ${isDark ? "text-gray-200" : "text-gray-700"
-                                }`}
+                            className={`text-[12px] font-black uppercase tracking-[0.2em] ${t.heading}`}
                         >
-                            Raw OCR Text
+                            {section.replace(/^\S+\s+/, "")}
                         </h4>
-                        <pre
-                            className={`whitespace-pre-wrap text-sm ${isDark ? "text-gray-300" : "text-gray-700"
-                                }`}
-                        >
-                            {rawOcrText}
-                        </pre>
+                        <div
+                            className={`h-px flex-1 ${isDark ? "bg-white/10" : "bg-[#CBD5E1]"}`}
+                        />
                     </div>
-                )}
-            </div>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                        {keys.map((key) => (
+                            <div
+                                key={key}
+                                className={`rounded-xl border-2 p-3 ${t.inner}`}
+                            >
+                                <label className="mb-1 block text-[12px] font-bold uppercase tracking-wider text-slate-400">
+                                    {fieldLabels[key]}
+                                </label>
+                                {isEditing ? (
+                                    <input
+                                        type="text"
+                                        value={
+                                            editedData?.[key] ||
+                                            autoFillFallback(fieldLabels[key]) ||
+                                            ""
+                                        }
+                                        onChange={(e) =>
+                                            handleInputChange(key, e.target.value)
+                                        }
+                                        className={smallInputClass(isDark)}
+                                        placeholder="Enter value"
+                                    />
+                                ) : (
+                                    <p
+                                        className={`break-words text-[14px] font-bold ${
+                                            displayData?.[key] ? t.heading : "text-slate-400"
+                                        }`}
+                                    >
+                                        {displayData?.[key] || "Not found"}
+                                    </p>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            ))}
+
+            {/* Raw OCR Text */}
+            {rawOcrText && (
+                <details className={`rounded-xl border-2 p-3 ${t.inner}`}>
+                    <summary
+                        className={`cursor-pointer text-[12px] font-black uppercase tracking-[0.2em] ${t.heading}`}
+                    >
+                        Raw OCR text
+                    </summary>
+                    <pre
+                        className={`mt-2 whitespace-pre-wrap font-mono text-[12px] ${t.body}`}
+                    >
+                        {rawOcrText}
+                    </pre>
+                </details>
+            )}
         </div>
     );
 };

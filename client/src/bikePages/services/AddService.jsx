@@ -2,32 +2,47 @@ import React, { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTheme } from "../../contexts/ThemeContext";
 import {
-  ArrowLeft,
-  Calendar,
-  IndianRupee,
-  FileText,
-  Image as ImageIcon,
-  Loader2,
-  Save,
-  Wrench,
-  User,
-  Tag,
-  AlertCircle,
-  X,
-  ChevronDown,
-  Plus,
-  Trash2,
-  Upload,
-  File,
-  Send,
-  Eye,
-  FileDown,
-  Edit,
-} from "lucide-react";
+  FiCalendar,
+  FiFileText,
+  FiLoader,
+  FiSave,
+  FiTool,
+  FiUser,
+  FiAlertCircle,
+  FiX,
+  FiPlus,
+  FiTrash2,
+  FiUpload,
+  FiFile,
+  FiSend,
+  FiPackage,
+  FiUserCheck,
+  FiLayers,
+} from "react-icons/fi";
+import { FaRupeeSign } from "react-icons/fa";
 import { Toaster, toast } from "react-hot-toast";
 import api from "../../utils/axiosInstance";
 // Same type-ahead used in the car service form
 import PartAutocomplete from "../../pages/services/PartAutocomplete";
+import {
+  PAGE,
+  PageHeading,
+  SectionCard,
+  OpenSectionCard,
+  FieldLabel,
+  BackLink,
+  Plate,
+  tk,
+  btnBase,
+  inputClass,
+  smallInputClass,
+  textAreaClass,
+  menuClass,
+  optionClass,
+  fmtMoney,
+  stickyBarClass,
+  stickyBarStyle,
+} from "../bikeUi";
 
 /* ---------- name matching for duplicate checks ---------- */
 const typeKey = (v) =>
@@ -594,17 +609,18 @@ export default function AddService() {
     const exact = findExactType(list, newTypeName);
     const similar = findSimilarTypes(list, newTypeName);
     const tooShort = newTypeName.trim().length < 2;
+    const t = tk(isDark);
 
     return (
       <div
-        className={`mt-2 p-4 rounded-xl border-2 border-dashed ${
+        className={`mt-2 rounded-xl border-2 border-dashed p-3 ${
           isDark
-            ? "border-green-500/40 bg-gray-800"
-            : "border-green-300 bg-green-50/60"
+            ? "border-green-500/40 bg-green-500/5"
+            : "border-green-500/40 bg-green-50/60"
         }`}
       >
         <p
-          className={`text-xs font-semibold mb-2 ${isDark ? "text-gray-300" : "text-gray-700"}`}
+          className={`mb-2 text-[12px] font-bold uppercase tracking-wider ${t.heading}`}
         >
           Add new {label}
           {kind === "subService" && categoryQuery
@@ -628,22 +644,21 @@ export default function AddService() {
               if (e.key === "Escape") closeAddPanel();
             }}
             placeholder={`New ${label} name`}
-            className={`flex-1 min-w-0 px-3 py-2 rounded-lg border-2 text-sm focus:outline-none focus:ring-2 ${
-              exact
-                ? "border-red-400 focus:ring-red-400"
-                : "focus:ring-green-500"
-            } ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-200 text-gray-900"}`}
+            className={smallInputClass(
+              isDark,
+              exact ? "!border-red-500" : "",
+            )}
           />
           <button
             type="button"
             disabled={savingType || tooShort || !!exact}
             onClick={() => saveNewType(kind, newTypeName)}
-            className="px-4 py-2 rounded-lg text-sm font-semibold bg-green-600 hover:bg-green-700 text-white flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+            className={`${btnBase} h-10 shrink-0 bg-green-600 px-4 text-white hover:bg-green-700`}
           >
             {savingType ? (
-              <Loader2 size={16} className="animate-spin" />
+              <FiLoader size={14} className="animate-spin" />
             ) : (
-              <Plus size={16} />
+              <FiPlus size={14} />
             )}
             Add
           </button>
@@ -651,15 +666,16 @@ export default function AddService() {
             type="button"
             onClick={closeAddPanel}
             title="Cancel"
-            className={`px-2 rounded-lg ${isDark ? "text-gray-400 hover:bg-gray-700" : "text-gray-500 hover:bg-gray-200"}`}
+            aria-label="Cancel"
+            className={`${btnBase} h-10 w-10 shrink-0 border-2 ${t.btnGhost}`}
           >
-            <X size={16} />
+            <FiX size={14} />
           </button>
         </div>
 
         {exact && (
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-red-500">
-            <AlertCircle size={14} />
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] font-semibold text-red-500">
+            <FiAlertCircle size={14} />
             <span>"{exact.name}" already exists.</span>
             <button
               type="button"
@@ -667,7 +683,7 @@ export default function AddService() {
                 selectExistingType(kind, exact);
                 closeAddPanel();
               }}
-              className="font-semibold underline text-green-600"
+              className="font-black uppercase tracking-wider text-green-600 hover:underline"
             >
               Use existing
             </button>
@@ -676,7 +692,7 @@ export default function AddService() {
 
         {!exact && similar.length > 0 && (
           <div
-            className={`mt-2 flex flex-wrap items-center gap-2 text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
+            className={`mt-2 flex flex-wrap items-center gap-2 text-[12px] font-semibold ${t.muted}`}
           >
             <span>Similar existing:</span>
             {similar.map((item) => (
@@ -687,11 +703,7 @@ export default function AddService() {
                   selectExistingType(kind, item);
                   closeAddPanel();
                 }}
-                className={`px-2 py-1 rounded-full border ${
-                  isDark
-                    ? "border-gray-600 hover:bg-gray-700"
-                    : "border-gray-300 hover:bg-white"
-                }`}
+                className={`rounded-full border-2 px-2 py-0.5 font-bold ${t.btnGhost}`}
               >
                 {item.name}
               </button>
@@ -871,56 +883,91 @@ export default function AddService() {
     alert("✅ Client confirmation sent successfully!");
   };
 
-  return (
-    <div
-      className={`min-h-screen py-8 px-4 sm:px-6 lg:px-8 transition-all duration-300 ${isDark ? "bg-gray-900" : "bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50"}`}
-    >
-      <Toaster position="top-right" />
+  /* ---------------- UI ---------------- */
+  const t = tk(isDark);
+  const inputCls = inputClass(isDark, "disabled:cursor-not-allowed disabled:opacity-60");
+  const smallInput = smallInputClass(isDark);
+  const selectedClient = clients.find(
+    (c) => String(c.id) === String(form.client),
+  );
+  const seg = (on) =>
+    `h-8 flex-1 rounded-lg text-[12px] font-black uppercase tracking-wider transition ${
+      on
+        ? t.chipNavy
+        : isDark
+          ? "text-slate-400 hover:text-white"
+          : "text-slate-500 hover:text-[#001F3F]"
+    }`;
 
-      <div className="max-w-5xl mx-auto">
-        {/* Header */}
-        <div
-          className={`flex items-center justify-between mb-8 p-6 rounded-2xl shadow-xl animate-fade-in ${isDark ? "bg-gradient-to-r from-gray-800 to-gray-700" : "bg-white"}`}
-        >
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => navigate("/bike-services")}
-              className={`p-3 rounded-xl transition-all duration-300 hover:scale-110 active:scale-95 ${isDark ? "bg-gray-700 hover:bg-gray-600" : "bg-gray-100 hover:bg-gray-200"}`}
-            >
-              <ArrowLeft
-                size={20}
-                className={isDark ? "text-white" : "text-gray-700"}
-              />
-            </button>
-            <div>
-              <h1
-                className={`text-3xl font-extrabold ${isDark ? "text-white" : "text-gray-900"}`}
-              >
-                {isEditMode ? "Edit Service" : "Add New Service"}
-              </h1>
-              <p
-                className={`text-sm mt-1 ${isDark ? "text-gray-400" : "text-gray-600"}`}
-              >
-                Manage your service record easily
-              </p>
-            </div>
-          </div>
+  const addNewBtn = (onClick, disabled, title) => (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      className="inline-flex items-center gap-1 text-[12px] font-black uppercase tracking-wider text-green-600 hover:underline disabled:cursor-not-allowed disabled:opacity-40 disabled:no-underline"
+    >
+      <FiPlus size={12} /> Add new
+    </button>
+  );
+
+  const saveButton = (extra = "") => (
+    <button
+      type="button"
+      disabled={loading}
+      onClick={() => handleSubmit("create")}
+      className={`${btnBase} h-11 px-6 ${t.btnPrimary} shadow-xl ${extra}`}
+    >
+      {loading ? (
+        <FiLoader size={14} className="animate-spin" />
+      ) : (
+        <FiSave size={14} />
+      )}
+      {loading ? "Saving…" : isEditMode ? "Update service" : "Create service"}
+    </button>
+  );
+
+  return (
+    <div className={PAGE}>
+      <Toaster
+        position="top-right"
+        toastOptions={{ style: { fontSize: 14 } }}
+      />
+
+      <div className="mx-auto w-full max-w-7xl space-y-4 pb-28 sm:space-y-5 lg:pb-8">
+        {/* header */}
+        <div className="space-y-3">
+          <BackLink to="/bike-services" label="Services" isDark={isDark} />
+          <PageHeading
+            isDark={isDark}
+            badge={isEditMode ? `Editing #${id}` : "New job card"}
+            title={isEditMode ? "Edit" : "New"}
+            accent="service."
+            subtitle={
+              selectedClient
+                ? `Job card for ${selectedClient.ownerName}`
+                : "Pick a client, add the work and parts, then save."
+            }
+          />
         </div>
 
-        {/* Form */}
-        <div
-          className={`rounded-2xl shadow-2xl overflow-hidden animate-fade-in ${isDark ? "bg-gray-800" : "bg-white"}`}
+        {/* 01 client & job */}
+        <SectionCard
+          isDark={isDark}
+          icon={FiUser}
+          step="01"
+          title="Client & job"
+          subtitle="Who is this job for"
         >
-          <div className="p-8 space-y-6">
-            {/* Client & Status Row */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label
-                  className={`flex items-center gap-2 text-sm font-semibold ${isDark ? "text-gray-300" : "text-gray-700"}`}
-                >
-                  <User size={16} className="text-blue-500" />
-                  Client <span className="text-red-500">*</span>
-                </label>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="md:col-span-2">
+              <FieldLabel
+                isDark={isDark}
+                icon={<FiUser size={12} />}
+                label="Client"
+                required
+              />
+              <div className="relative">
                 <select
                   value={form.client}
                   onChange={(e) =>
@@ -931,9 +978,9 @@ export default function AddService() {
                       subService: "",
                     })
                   }
-                  className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-gray-50 border-gray-200 text-gray-900"}`}
+                  className={`${inputCls} cursor-pointer`}
                 >
-                  <option value="">Select Client</option>
+                  <option value="">Select client</option>
                   {clients.map((client) => (
                     <option key={client.id} value={client.id}>
                       {client.ownerName} - {client.bikeBrand} {client.bikeModel}
@@ -941,284 +988,292 @@ export default function AddService() {
                   ))}
                 </select>
               </div>
+              {selectedClient && (
+                <div
+                  className={`mt-2 flex flex-wrap items-center gap-3 rounded-xl border-2 p-3 ${t.inner}`}
+                >
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[14px] font-black ${t.chipNavy}`}
+                  >
+                    {selectedClient.ownerName?.charAt(0)?.toUpperCase() || "C"}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className={`truncate text-[14px] font-black ${t.heading}`}>
+                      {selectedClient.ownerName}
+                    </p>
+                    <p className={`truncate text-[12px] ${t.muted}`}>
+                      {[selectedClient.bikeBrand, selectedClient.bikeModel]
+                        .filter(Boolean)
+                        .join(" ") || "Bike"}
+                      {selectedClient.phone ? ` · ${selectedClient.phone}` : ""}
+                    </p>
+                  </div>
+                  <Plate value={selectedClient.regNumber} />
+                </div>
+              )}
+            </div>
 
-              <div className="space-y-2">
-                <label
-                  className={`flex items-center gap-2 text-sm font-semibold ${isDark ? "text-gray-300" : "text-gray-700"}`}
-                >
-                  <AlertCircle size={16} className="text-yellow-500" />
-                  Status
-                </label>
-                <select
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value })}
-                  className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-gray-50 border-gray-200 text-gray-900"}`}
-                >
-                  <option value="Pending">Pending</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Completed">Completed</option>
-                  <option value="Cancelled">Cancelled</option>
-                </select>
+            <div>
+              <FieldLabel
+                isDark={isDark}
+                icon={<FiAlertCircle size={12} />}
+                label="Status"
+              />
+              <div
+                className={`flex h-11 gap-1 rounded-xl border-2 p-1 ${isDark ? "border-white/10" : "border-[#CBD5E1]"}`}
+              >
+                {["Pending", "In Progress", "Completed", "Cancelled"].map(
+                  (st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setForm({ ...form, status: st })}
+                      className={`${seg(form.status === st)} h-full px-1 !tracking-normal`}
+                    >
+                      {st}
+                    </button>
+                  ),
+                )}
               </div>
             </div>
 
-            {/* Priority */}
-            <div className="space-y-2">
-              <label
-                className={`flex items-center gap-2 text-sm font-semibold ${isDark ? "text-gray-300" : "text-gray-700"}`}
+            <div>
+              <FieldLabel
+                isDark={isDark}
+                icon={<FiAlertCircle size={12} />}
+                label="Priority"
+              />
+              <div
+                className={`flex h-11 gap-1 rounded-xl border-2 p-1 ${isDark ? "border-white/10" : "border-[#CBD5E1]"}`}
               >
-                <Tag size={16} className="text-red-500" />
-                Priority
-              </label>
-              <select
-                value={form.priority}
-                onChange={(e) => setForm({ ...form, priority: e.target.value })}
-                className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-gray-50 border-gray-200 text-gray-900"}`}
-              >
-                <option value="Low">Low</option>
-                <option value="Normal">Normal</option>
-                <option value="High">High</option>
-                <option value="Urgent">Urgent</option>
-              </select>
-            </div>
-
-            {/* Timeline - Multiple Dates */}
-            <div
-              className={`p-6 rounded-xl space-y-4 ${isDark ? "bg-gray-700/50" : "bg-gray-50"}`}
-            >
-              <h3
-                className={`flex items-center gap-2 text-lg font-bold ${isDark ? "text-white" : "text-gray-900"}`}
-              >
-                <Calendar size={20} className="text-blue-500" />
-                Timeline
-              </h3>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <label
-                    className={`text-sm ${isDark ? "text-gray-300" : "text-gray-700"}`}
-                  >
-                    In Date <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="date"
-                    value={form.inDate}
-                    onChange={(e) =>
-                      setForm({ ...form, inDate: e.target.value })
-                    }
-                    className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-200 text-gray-900"}`}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label
-                    className={`text-sm ${isDark ? "text-gray-300" : "text-gray-700"}`}
-                  >
-                    Out Date
-                  </label>
-                  <input
-                    type="date"
-                    value={form.outDate}
-                    onChange={(e) =>
-                      setForm({ ...form, outDate: e.target.value })
-                    }
-                    className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-200 text-gray-900"}`}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label
-                    className={`text-sm ${isDark ? "text-gray-300" : "text-gray-700"}`}
-                  >
-                    Expected Delivery
-                  </label>
-                  <input
-                    type="date"
-                    value={form.expectedDelivery}
-                    onChange={(e) =>
-                      setForm({ ...form, expectedDelivery: e.target.value })
-                    }
-                    className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-200 text-gray-900"}`}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Service Category & Sub-Service */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2 relative">
-                <div className="flex items-center justify-between">
-                  <label
-                    className={`flex items-center gap-2 text-sm font-semibold ${isDark ? "text-gray-300" : "text-gray-700"}`}
-                  >
-                    <Wrench size={16} className="text-green-500" />
-                    Service Category <span className="text-red-500">*</span>
-                  </label>
+                {["Low", "Normal", "High", "Urgent"].map((p) => (
                   <button
+                    key={p}
                     type="button"
-                    onClick={() =>
+                    onClick={() => setForm({ ...form, priority: p })}
+                    className={`${seg(form.priority === p)} h-full px-1 !tracking-normal`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </SectionCard>
+
+        {/* 02 timeline */}
+        <SectionCard
+          isDark={isDark}
+          icon={FiCalendar}
+          step="02"
+          title="Timeline"
+          subtitle="Check-in, delivery and out dates"
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <FieldLabel isDark={isDark} label="In date" required />
+              <input
+                type="date"
+                value={form.inDate}
+                onChange={(e) => setForm({ ...form, inDate: e.target.value })}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <FieldLabel isDark={isDark} label="Expected delivery" />
+              <input
+                type="date"
+                value={form.expectedDelivery}
+                onChange={(e) =>
+                  setForm({ ...form, expectedDelivery: e.target.value })
+                }
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <FieldLabel isDark={isDark} label="Out date" />
+              <input
+                type="date"
+                value={form.outDate}
+                onChange={(e) => setForm({ ...form, outDate: e.target.value })}
+                className={inputCls}
+              />
+            </div>
+          </div>
+        </SectionCard>
+
+        {/* 03 work – dropdowns must not be clipped */}
+        <OpenSectionCard
+          isDark={isDark}
+          icon={FiLayers}
+          step="03"
+          title="Work"
+          subtitle="Category, sub-service and mechanic"
+          className="z-20"
+        >
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {/* category */}
+            <div className="relative">
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel
+                  isDark={isDark}
+                  icon={<FiTool size={12} />}
+                  label="Service category"
+                  required
+                />
+                <span className="mb-1.5">
+                  {addNewBtn(
+                    () =>
                       addPanel === "category"
                         ? closeAddPanel()
-                        : openAddPanel("category")
-                    }
-                    disabled={!form.client || categoryLoading}
-                    title={
-                      !form.client
-                        ? "Select a client first"
-                        : "Add a new category"
-                    }
-                    className="flex items-center gap-1 text-xs font-semibold text-green-600 hover:text-green-700 disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Plus size={14} /> Add New
-                  </button>
-                </div>
-                <input
-                  ref={categoryInputRef}
-                  type="text"
-                  value={categoryQuery}
-                  onChange={handleCategoryChange}
-                  onFocus={() => setShowCategoryDropdown(true)}
-                  disabled={!form.client || categoryLoading}
-                  placeholder={
-                    categoryLoading ? "Loading..." : "Select or type category"
-                  }
-                  className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${isDark ? "bg-gray-700 border-gray-600 text-white disabled:bg-gray-600 disabled:text-gray-400" : "bg-gray-50 border-gray-200 text-gray-900 disabled:bg-gray-100 disabled:text-gray-400"}`}
-                />
+                        : openAddPanel("category"),
+                    !form.client || categoryLoading,
+                    !form.client
+                      ? "Select a client first"
+                      : "Add a new category",
+                  )}
+                </span>
+              </div>
+              <input
+                ref={categoryInputRef}
+                type="text"
+                value={categoryQuery}
+                onChange={handleCategoryChange}
+                onFocus={() => setShowCategoryDropdown(true)}
+                disabled={!form.client || categoryLoading}
+                placeholder={
+                  !form.client
+                    ? "Select a client first"
+                    : categoryLoading
+                      ? "Loading…"
+                      : "Select or type category"
+                }
+                autoComplete="off"
+                className={inputCls}
+              />
 
-                {showCategoryDropdown && !categoryLoading && form.client && (
-                  <div
-                    ref={categoryDropdownRef}
-                    className={`absolute z-50 w-full mt-1 rounded-xl shadow-2xl border-2 max-h-60 overflow-y-auto ${isDark ? "bg-gray-700 border-gray-600" : "bg-white border-gray-200"}`}
-                  >
-                    {filteredCategories.map((cat) => (
+              {showCategoryDropdown && !categoryLoading && form.client && (
+                <div ref={categoryDropdownRef} className={menuClass(isDark)}>
+                  {filteredCategories.map((cat) => (
+                    <div
+                      key={cat.id}
+                      onClick={() => handleCategorySelect(cat)}
+                      className={optionClass(isDark)}
+                    >
+                      <span className="font-semibold">{cat.name}</span>
+                    </div>
+                  ))}
+
+                  {filteredCategories.length === 0 &&
+                    !categoryQuery.trim() && (
+                      <div className={`px-3 py-3 text-[14px] ${t.muted}`}>
+                        No categories found
+                      </div>
+                    )}
+
+                  {categoryQuery.trim() &&
+                    !findExactType(categories, categoryQuery) && (
                       <div
-                        key={cat.id}
-                        onClick={() => handleCategorySelect(cat)}
-                        className={`px-4 py-3 cursor-pointer transition-colors duration-200 ${isDark ? "hover:bg-gray-600 text-white" : "hover:bg-gray-100 text-gray-900"}`}
+                        onClick={() => openAddPanel("category")}
+                        className={`flex cursor-pointer items-center gap-2 border-t-2 px-3 py-2.5 text-[14px] font-semibold text-green-600 ${t.line} ${isDark ? "hover:bg-white/10" : "hover:bg-green-50"}`}
                       >
-                        {cat.name}
+                        <FiPlus size={14} />
+                        <span>
+                          Add "<strong>{categoryQuery.trim()}</strong>" as new
+                          category
+                        </span>
+                      </div>
+                    )}
+                </div>
+              )}
+
+              {addPanel === "category" && renderAddPanel("category")}
+            </div>
+
+            {/* sub-service */}
+            <div className="relative">
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel
+                  isDark={isDark}
+                  icon={<FiTool size={12} />}
+                  label="Sub-service"
+                  required
+                />
+                <span className="mb-1.5">
+                  {addNewBtn(
+                    () =>
+                      addPanel === "subService"
+                        ? closeAddPanel()
+                        : openAddPanel("subService"),
+                    !form.category,
+                    !form.category
+                      ? "Select a category from the list first"
+                      : "Add a new sub-service",
+                  )}
+                </span>
+              </div>
+              <input
+                ref={subServiceInputRef}
+                type="text"
+                value={subServiceQuery}
+                onChange={handleSubServiceChange}
+                onFocus={() => setShowSubServiceDropdown(true)}
+                disabled={!form.category && !form.categoryText}
+                placeholder="Select or type sub-service"
+                autoComplete="off"
+                className={inputCls}
+              />
+
+              {showSubServiceDropdown &&
+                (form.category || form.categoryText) && (
+                  <div
+                    ref={subServiceDropdownRef}
+                    className={menuClass(isDark)}
+                  >
+                    {filteredSubServices.map((sub) => (
+                      <div
+                        key={sub.id}
+                        onClick={() => handleSubServiceSelect(sub)}
+                        className={optionClass(isDark)}
+                      >
+                        <span className="font-semibold">{sub.name}</span>
                       </div>
                     ))}
 
-                    {filteredCategories.length === 0 &&
-                      !categoryQuery.trim() && (
-                        <div
-                          className={`px-4 py-3 text-sm ${isDark ? "text-gray-400" : "text-gray-500"}`}
-                        >
-                          No categories found
+                    {filteredSubServices.length === 0 &&
+                      !subServiceQuery.trim() && (
+                        <div className={`px-3 py-3 text-[14px] ${t.muted}`}>
+                          No sub-services yet for this category
                         </div>
                       )}
 
-                    {categoryQuery.trim() &&
-                      !findExactType(categories, categoryQuery) && (
+                    {subServiceQuery.trim() &&
+                      form.category &&
+                      !findExactType(subServices, subServiceQuery) && (
                         <div
-                          onClick={() => openAddPanel("category")}
-                          className={`px-4 py-3 cursor-pointer flex items-center gap-2 border-t text-green-600 font-medium ${isDark ? "border-gray-600 hover:bg-gray-600" : "border-gray-100 hover:bg-green-50"}`}
+                          onClick={() => openAddPanel("subService")}
+                          className={`flex cursor-pointer items-center gap-2 border-t-2 px-3 py-2.5 text-[14px] font-semibold text-green-600 ${t.line} ${isDark ? "hover:bg-white/10" : "hover:bg-green-50"}`}
                         >
-                          <Plus size={16} />
+                          <FiPlus size={14} />
                           <span>
-                            Add "<strong>{categoryQuery.trim()}</strong>" as new
-                            category
+                            Add "<strong>{subServiceQuery.trim()}</strong>" as
+                            new sub-service
                           </span>
                         </div>
                       )}
                   </div>
                 )}
 
-                {addPanel === "category" && renderAddPanel("category")}
-              </div>
-
-              <div className="space-y-2 relative">
-                <div className="flex items-center justify-between">
-                  <label
-                    className={`flex items-center gap-2 text-sm font-semibold ${isDark ? "text-gray-300" : "text-gray-700"}`}
-                  >
-                    <Wrench size={16} className="text-purple-500" />
-                    Sub-Service <span className="text-red-500">*</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      addPanel === "subService"
-                        ? closeAddPanel()
-                        : openAddPanel("subService")
-                    }
-                    disabled={!form.category}
-                    title={
-                      !form.category
-                        ? "Select a category from the list first"
-                        : "Add a new sub-service"
-                    }
-                    className="flex items-center gap-1 text-xs font-semibold text-purple-600 hover:text-purple-700 disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Plus size={14} /> Add New
-                  </button>
-                </div>
-                <input
-                  ref={subServiceInputRef}
-                  type="text"
-                  value={subServiceQuery}
-                  onChange={handleSubServiceChange}
-                  onFocus={() => setShowSubServiceDropdown(true)}
-                  disabled={!form.category && !form.categoryText}
-                  placeholder="Select or type sub-service"
-                  className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${isDark ? "bg-gray-700 border-gray-600 text-white disabled:bg-gray-600 disabled:text-gray-400" : "bg-gray-50 border-gray-200 text-gray-900 disabled:bg-gray-100 disabled:text-gray-400"}`}
-                />
-
-                {showSubServiceDropdown &&
-                  (form.category || form.categoryText) && (
-                    <div
-                      ref={subServiceDropdownRef}
-                      className={`absolute z-50 w-full mt-1 rounded-xl shadow-2xl border-2 max-h-60 overflow-y-auto ${isDark ? "bg-gray-700 border-gray-600" : "bg-white border-gray-200"}`}
-                    >
-                      {filteredSubServices.map((sub) => (
-                        <div
-                          key={sub.id}
-                          onClick={() => handleSubServiceSelect(sub)}
-                          className={`px-4 py-3 cursor-pointer transition-colors duration-200 ${isDark ? "hover:bg-gray-600 text-white" : "hover:bg-gray-100 text-gray-900"}`}
-                        >
-                          {sub.name}
-                        </div>
-                      ))}
-
-                      {filteredSubServices.length === 0 &&
-                        !subServiceQuery.trim() && (
-                          <div
-                            className={`px-4 py-3 text-sm ${isDark ? "text-gray-400" : "text-gray-500"}`}
-                          >
-                            No sub-services yet for this category
-                          </div>
-                        )}
-
-                      {subServiceQuery.trim() &&
-                        form.category &&
-                        !findExactType(subServices, subServiceQuery) && (
-                          <div
-                            onClick={() => openAddPanel("subService")}
-                            className={`px-4 py-3 cursor-pointer flex items-center gap-2 border-t text-purple-600 font-medium ${isDark ? "border-gray-600 hover:bg-gray-600" : "border-gray-100 hover:bg-purple-50"}`}
-                          >
-                            <Plus size={16} />
-                            <span>
-                              Add "<strong>{subServiceQuery.trim()}</strong>" as
-                              new sub-service
-                            </span>
-                          </div>
-                        )}
-                    </div>
-                  )}
-
-                {addPanel === "subService" && renderAddPanel("subService")}
-              </div>
+              {addPanel === "subService" && renderAddPanel("subService")}
             </div>
 
-            {/* Assigned Mechanic */}
-            <div className="space-y-2 relative" ref={mechanicBoxRef}>
-              <label
-                className={`flex items-center gap-2 text-sm font-semibold ${isDark ? "text-gray-300" : "text-gray-700"}`}
-              >
-                <User size={16} className="text-orange-500" />
-                Assigned Mechanic
-              </label>
+            {/* mechanic */}
+            <div className="relative md:col-span-2" ref={mechanicBoxRef}>
+              <FieldLabel
+                isDark={isDark}
+                icon={<FiUserCheck size={12} />}
+                label="Assigned mechanic"
+              />
               <input
                 type="text"
                 placeholder={
@@ -1236,13 +1291,11 @@ export default function AddService() {
                 onKeyDown={(e) =>
                   e.key === "Escape" && setShowMechanicDropdown(false)
                 }
-                className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-gray-50 border-gray-200 text-gray-900"}`}
+                className={inputCls}
               />
 
               {showMechanicDropdown && staffList.length > 0 && (
-                <div
-                  className={`absolute z-50 w-full mt-1 rounded-xl shadow-2xl border-2 max-h-60 overflow-y-auto ${isDark ? "bg-gray-700 border-gray-600" : "bg-white border-gray-200"}`}
-                >
+                <div className={menuClass(isDark)}>
                   {filteredStaff.length > 0 ? (
                     filteredStaff.map((s) => (
                       <div
@@ -1254,27 +1307,36 @@ export default function AddService() {
                           }));
                           setShowMechanicDropdown(false);
                         }}
-                        className={`px-4 py-3 cursor-pointer flex items-center justify-between gap-3 transition-colors duration-200 ${
+                        className={`${optionClass(isDark)} ${
                           typeKey(s.name) === mechanicQuery
                             ? isDark
-                              ? "bg-gray-600"
-                              : "bg-green-50"
+                              ? "bg-white/10"
+                              : "bg-[#F8FAFC]"
                             : ""
-                        } ${isDark ? "hover:bg-gray-600 text-white" : "hover:bg-gray-100 text-gray-900"}`}
+                        }`}
                       >
-                        <div className="min-w-0">
-                          <p className="font-medium truncate">{s.name}</p>
-                          {s.phone && (
-                            <p
-                              className={`text-xs ${isDark ? "text-gray-400" : "text-gray-500"}`}
-                            >
-                              {s.phone}
-                            </p>
-                          )}
-                        </div>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[12px] font-black ${t.chipNavy}`}
+                          >
+                            {s.name?.charAt(0)?.toUpperCase()}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate font-semibold">
+                              {s.name}
+                            </span>
+                            {s.phone && (
+                              <span
+                                className={`block text-[12px] ${t.muted}`}
+                              >
+                                {s.phone}
+                              </span>
+                            )}
+                          </span>
+                        </span>
                         {s.role && (
                           <span
-                            className={`shrink-0 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded ${isDark ? "bg-gray-800 text-gray-300" : "bg-gray-100 text-gray-600"}`}
+                            className={`shrink-0 rounded-md border px-1.5 py-px text-[12px] font-bold uppercase tracking-wider ${t.inner} ${t.muted}`}
                           >
                             {s.role}
                           </span>
@@ -1282,9 +1344,7 @@ export default function AddService() {
                       </div>
                     ))
                   ) : (
-                    <div
-                      className={`px-4 py-3 text-sm ${isDark ? "text-gray-400" : "text-gray-500"}`}
-                    >
+                    <div className={`px-3 py-3 text-[14px] ${t.muted}`}>
                       No staff match "{form.assignedMechanic}" — it will be
                       saved as typed.
                     </div>
@@ -1293,96 +1353,107 @@ export default function AddService() {
               )}
             </div>
 
-            {/* Internal Notes */}
-            <div className="space-y-2">
-              <label
-                className={`flex items-center gap-2 text-sm font-semibold ${isDark ? "text-gray-300" : "text-gray-700"}`}
-              >
-                <FileText size={16} className="text-indigo-500" />
-                Internal Notes (Staff Only)
-              </label>
+            {/* notes */}
+            <div className="md:col-span-2">
+              <FieldLabel
+                isDark={isDark}
+                icon={<FiFileText size={12} />}
+                label="Internal notes (staff only)"
+              />
               <textarea
-                placeholder="Enter internal notes or special instructions..."
+                placeholder="Enter internal notes or special instructions…"
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                rows={4}
-                className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent resize-none ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-gray-50 border-gray-200 text-gray-900"}`}
+                rows={3}
+                className={textAreaClass(isDark)}
               />
             </div>
+          </div>
+        </OpenSectionCard>
 
-            {/* Cost Breakdown with Line Items - ✅ FIXED */}
-            <div
-              className={`p-6 rounded-xl space-y-4 ${isDark ? "bg-gray-700/50" : "bg-gray-50"}`}
-            >
-              <div className="flex items-center justify-between">
-                <h3
-                  className={`flex items-center gap-2 text-lg font-bold ${isDark ? "text-white" : "text-gray-900"}`}
-                >
-                  <IndianRupee size={20} className="text-green-500" />
-                  Cost Breakdown
-                </h3>
-                <button
-                  onClick={addItem}
-                  className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors duration-200"
-                >
-                  <Plus size={16} />
-                  Add Item
-                </button>
-              </div>
+        {/* 04 parts & labour */}
+        <SectionCard
+          isDark={isDark}
+          icon={FiPackage}
+          step="04"
+          title="Parts & labour"
+          subtitle="Search inventory or type a custom part"
+          right={
+            <span className={`text-[12px] font-bold ${t.muted}`}>
+              {fmtMoney(partsSubtotal + laborSubtotal + cgstTotal + sgstTotal)}
+            </span>
+          }
+        >
+          {/* column labels – desktop */}
+          <div className="mb-2 hidden grid-cols-12 gap-2 px-1 text-[12px] font-black uppercase tracking-wider text-slate-400 xl:grid">
+            <span className="col-span-2">Type</span>
+            <span className="col-span-3">Item</span>
+            <span className="col-span-1">Qty</span>
+            <span className="col-span-2">Price</span>
+            <span className="col-span-1">CGST%</span>
+            <span className="col-span-1">SGST%</span>
+            <span className="col-span-2 text-right">Total</span>
+          </div>
 
-              {/* Line Items */}
-              <div className="space-y-4">
-                {items.map((item, index) => (
-                  <div
-                    key={item.id}
-                    className={`p-4 rounded-lg space-y-3 ${isDark ? "bg-gray-800" : "bg-white"}`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}
-                      >
-                        Item #{index + 1}
+          <div className="space-y-2">
+            {items.map((item, index) => {
+              const linked = item.itemCode
+                ? inventory.find((x) => x.itemCode === item.itemCode)
+                : null;
+              const overStock =
+                item.type === "Part" &&
+                linked &&
+                Number(item.quantity) > Number(linked.quantity);
+              const mobileLabel =
+                "mb-1 block text-[12px] font-bold uppercase tracking-wider text-slate-400 xl:hidden";
+              return (
+                <div
+                  key={item.id}
+                  className={`rounded-xl border-2 p-3 xl:p-2 ${t.inner}`}
+                >
+                  <div className="grid grid-cols-6 gap-2 xl:grid-cols-12 xl:items-start">
+                    {/* type */}
+                    <div className="col-span-4 xl:col-span-2">
+                      <span className={mobileLabel}>
+                        Type · item #{index + 1}
                       </span>
+                      <div
+                        className={`flex h-10 rounded-xl border-2 p-1 ${isDark ? "border-white/10" : "border-[#CBD5E1] bg-white"}`}
+                      >
+                        <button
+                          type="button"
+                          className={seg(item.type === "Part")}
+                          onClick={() => updateItem(item.id, "type", "Part")}
+                        >
+                          Part
+                        </button>
+                        <button
+                          type="button"
+                          className={seg(item.type === "Labor")}
+                          onClick={() => updateItem(item.id, "type", "Labor")}
+                        >
+                          Labour
+                        </button>
+                      </div>
+                    </div>
+                    <div className="col-span-2 flex justify-end xl:hidden">
                       {items.length > 1 && (
                         <button
+                          type="button"
                           onClick={() => removeItem(item.id)}
-                          className="p-2 text-red-500 hover:bg-red-100 rounded-lg transition-colors duration-200"
+                          aria-label="Remove item"
+                          className="mt-5 flex h-10 w-10 items-center justify-center rounded-xl border-2 border-red-500/30 text-red-500 hover:bg-red-500/10"
                         >
-                          <Trash2 size={16} />
+                          <FiTrash2 size={14} />
                         </button>
                       )}
                     </div>
 
-                    {/* ✅ FIXED: Conditional layout based on Type */}
-                    {item.type === "Part" ? (
-                      // Layout for Part: Type, Name, Qty, Unit Price, CGST, SGST
-                      <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-                        {/* Type */}
-                        <div className="space-y-1">
-                          <label
-                            className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                          >
-                            Type
-                          </label>
-                          <select
-                            value={item.type}
-                            onChange={(e) =>
-                              updateItem(item.id, "type", e.target.value)
-                            }
-                            className={`w-full px-3 py-2 rounded-lg border ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"}`}
-                          >
-                            <option value="Part">Part</option>
-                            <option value="Labor">Labor</option>
-                          </select>
-                        </div>
-
-                        {/* Name - Only for Part (search inventory or type a custom part) */}
-                        <div className="space-y-1 md:col-span-2">
-                          <label
-                            className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                          >
-                            Name
-                          </label>
+                    {/* name — part only; labour has no item name */}
+                    <div className="col-span-6 min-w-0 xl:col-span-3">
+                      {item.type === "Part" ? (
+                        <>
+                          <span className={mobileLabel}>Part</span>
                           <PartAutocomplete
                             value={item.name}
                             isDark={isDark}
@@ -1405,525 +1476,343 @@ export default function AddService() {
                               })
                             }
                           />
+                        </>
+                      ) : (
+                        <div
+                          className={`flex h-10 items-center rounded-xl border-2 border-dashed px-3 text-[12px] font-semibold ${t.muted} ${isDark ? "border-white/10" : "border-[#CBD5E1]"}`}
+                        >
+                          Labour charge
                         </div>
+                      )}
+                    </div>
 
-                        {/* Quantity */}
-                        {(() => {
-                          const linked = item.itemCode
-                            ? inventory.find(
-                                (x) => x.itemCode === item.itemCode,
-                              )
-                            : null;
-                          const overStock =
-                            linked &&
-                            Number(item.quantity) > Number(linked.quantity);
-                          return (
-                            <div className="space-y-1">
-                              <label
-                                className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                              >
-                                Qty
-                              </label>
-                              <input
-                                type="number"
-                                min="0"
-                                value={item.quantity}
-                                onChange={(e) =>
-                                  updateItem(
-                                    item.id,
-                                    "quantity",
-                                    e.target.value,
-                                  )
-                                }
-                                className={`w-full px-3 py-2 rounded-lg border ${
-                                  overStock
-                                    ? "border-red-500"
-                                    : isDark
-                                      ? "border-gray-600"
-                                      : "border-gray-300"
-                                } ${isDark ? "bg-gray-700 text-white" : "bg-white text-gray-900"}`}
-                              />
-                              {overStock && (
-                                <p className="text-[11px] text-red-500">
-                                  Only {linked.quantity} in stock
-                                </p>
-                              )}
-                            </div>
-                          );
-                        })()}
+                    {/* qty */}
+                    <div className="col-span-2 xl:col-span-1">
+                      <span className={mobileLabel}>Qty</span>
+                      <input
+                        type="number"
+                        min="0"
+                        inputMode="decimal"
+                        value={item.quantity}
+                        onChange={(e) =>
+                          updateItem(item.id, "quantity", e.target.value)
+                        }
+                        className={`${smallInput} ${overStock ? "!border-red-500" : ""}`}
+                      />
+                      {overStock && (
+                        <p className="mt-0.5 text-[12px] font-bold text-red-500">
+                          Only {linked.quantity} in stock
+                        </p>
+                      )}
+                    </div>
 
-                        {/* Unit Price */}
-                        <div className="space-y-1">
-                          <label
-                            className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                          >
-                            Unit Price
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={item.unitPrice}
-                            onChange={(e) =>
-                              updateItem(item.id, "unitPrice", e.target.value)
-                            }
-                            className={`w-full px-3 py-2 rounded-lg border ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"}`}
-                          />
-                        </div>
+                    {/* price */}
+                    <div className="col-span-4 xl:col-span-2">
+                      <span className={mobileLabel}>Unit price</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        inputMode="decimal"
+                        value={item.unitPrice}
+                        onChange={(e) =>
+                          updateItem(item.id, "unitPrice", e.target.value)
+                        }
+                        className={smallInput}
+                      />
+                    </div>
 
-                        {/* CGST % */}
-                        <div className="space-y-1">
-                          <label
-                            className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                          >
-                            CGST %
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            max="100"
-                            step="0.01"
-                            value={item.cgst}
-                            onChange={(e) =>
-                              updateItem(item.id, "cgst", e.target.value)
-                            }
-                            className={`w-full px-3 py-2 rounded-lg border ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"}`}
-                          />
-                        </div>
+                    {/* cgst */}
+                    <div className="col-span-2 xl:col-span-1">
+                      <span className={mobileLabel}>CGST %</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        inputMode="decimal"
+                        value={item.cgst}
+                        onChange={(e) =>
+                          updateItem(item.id, "cgst", e.target.value)
+                        }
+                        className={smallInput}
+                      />
+                    </div>
 
-                        {/* SGST % */}
-                        <div className="space-y-1">
-                          <label
-                            className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                          >
-                            SGST %
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            max="100"
-                            step="0.01"
-                            value={item.sgst}
-                            onChange={(e) =>
-                              updateItem(item.id, "sgst", e.target.value)
-                            }
-                            className={`w-full px-3 py-2 rounded-lg border ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"}`}
-                          />
-                        </div>
+                    {/* sgst */}
+                    <div className="col-span-2 xl:col-span-1">
+                      <span className={mobileLabel}>SGST %</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        inputMode="decimal"
+                        value={item.sgst}
+                        onChange={(e) =>
+                          updateItem(item.id, "sgst", e.target.value)
+                        }
+                        className={smallInput}
+                      />
+                    </div>
+
+                    {/* total + remove (desktop) */}
+                    <div className="col-span-2 flex items-end justify-end gap-2 xl:col-span-2 xl:items-center xl:pt-0">
+                      <div className="text-right">
+                        <span className={mobileLabel}>Total</span>
+                        <p
+                          className={`flex h-10 items-center justify-end text-[14px] font-black ${t.heading}`}
+                        >
+                          {fmtMoney(calculateItemTotal(item))}
+                        </p>
                       </div>
-                    ) : (
-                      // Layout for Labor: Type, Qty, Unit Price, CGST, SGST (NO NAME)
-                      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                        {/* Type */}
-                        <div className="space-y-1">
-                          <label
-                            className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                          >
-                            Type
-                          </label>
-                          <select
-                            value={item.type}
-                            onChange={(e) =>
-                              updateItem(item.id, "type", e.target.value)
-                            }
-                            className={`w-full px-3 py-2 rounded-lg border ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"}`}
-                          >
-                            <option value="Part">Part</option>
-                            <option value="Labor">Labor</option>
-                          </select>
-                        </div>
-
-                        {/* Quantity */}
-                        <div className="space-y-1">
-                          <label
-                            className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                          >
-                            Qty
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            value={item.quantity}
-                            onChange={(e) =>
-                              updateItem(item.id, "quantity", e.target.value)
-                            }
-                            className={`w-full px-3 py-2 rounded-lg border ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"}`}
-                          />
-                        </div>
-
-                        {/* Unit Price */}
-                        <div className="space-y-1">
-                          <label
-                            className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                          >
-                            Unit Price
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={item.unitPrice}
-                            onChange={(e) =>
-                              updateItem(item.id, "unitPrice", e.target.value)
-                            }
-                            className={`w-full px-3 py-2 rounded-lg border ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"}`}
-                          />
-                        </div>
-
-                        {/* CGST % */}
-                        <div className="space-y-1">
-                          <label
-                            className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                          >
-                            CGST %
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            max="100"
-                            step="0.01"
-                            value={item.cgst}
-                            onChange={(e) =>
-                              updateItem(item.id, "cgst", e.target.value)
-                            }
-                            className={`w-full px-3 py-2 rounded-lg border ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"}`}
-                          />
-                        </div>
-
-                        {/* SGST % */}
-                        <div className="space-y-1">
-                          <label
-                            className={`text-xs ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                          >
-                            SGST %
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            max="100"
-                            step="0.01"
-                            value={item.sgst}
-                            onChange={(e) =>
-                              updateItem(item.id, "sgst", e.target.value)
-                            }
-                            className={`w-full px-3 py-2 rounded-lg border ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300 text-gray-900"}`}
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Item Total */}
-                    <div
-                      className={`flex justify-between items-center pt-2 border-t ${isDark ? "border-gray-600" : "border-gray-200"}`}
-                    >
-                      <span
-                        className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                      >
-                        Item Total:
-                      </span>
-                      <span className="text-lg font-bold text-green-600">
-                        ₹{calculateItemTotal(item).toFixed(2)}
-                      </span>
+                      {items.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.id)}
+                          aria-label="Remove item"
+                          className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-red-500/30 text-red-500 hover:bg-red-500/10 xl:flex"
+                        >
+                          <FiTrash2 size={14} />
+                        </button>
+                      )}
                     </div>
                   </div>
-                ))}
-              </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={addItem}
+            className={`${btnBase} mt-3 h-9 border-2 px-3 ${t.btnGhost}`}
+          >
+            <FiPlus size={14} /> Add item
+          </button>
+        </SectionCard>
+
+        {/* 05 media */}
+        <SectionCard
+          isDark={isDark}
+          icon={FiUpload}
+          step="05"
+          title="Photos & files"
+          subtitle="Images or PDFs for this job"
+        >
+          <div
+            onClick={() => fileInputRef.current?.click()}
+            className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed p-6 text-center text-[12px] font-semibold transition ${t.inner} ${t.muted} ${isDark ? "hover:border-white/40 hover:text-white" : "hover:border-[#001F3F] hover:text-[#001F3F]"}`}
+          >
+            <span
+              className={`mb-1 flex h-10 w-10 items-center justify-center rounded-xl ${t.chipNavy}`}
+            >
+              <FiUpload size={16} />
+            </span>
+            Click to choose files
+            <span className="font-medium opacity-75">Images or PDF</span>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept="image/*,application/pdf"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+          </div>
+
+          {mediaFiles.length > 0 && (
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {mediaFiles.map((file, index) => (
+                <div
+                  key={index}
+                  className={`flex items-center justify-between gap-2 rounded-xl border-2 p-2.5 ${t.inner}`}
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${t.chipNavy}`}
+                    >
+                      <FiFile size={14} />
+                    </span>
+                    <span
+                      className={`truncate text-[14px] font-semibold ${t.heading}`}
+                    >
+                      {file.name}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeFile(index)}
+                    aria-label="Remove file"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-red-500/30 text-red-500 hover:bg-red-500/10"
+                  >
+                    <FiX size={14} />
+                  </button>
+                </div>
+              ))}
             </div>
+          )}
+        </SectionCard>
 
-            {/* Discount & Advance */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label
-                  className={`flex items-center gap-2 text-sm font-semibold ${isDark ? "text-gray-300" : "text-gray-700"}`}
+        {/* 06 billing summary */}
+        <SectionCard
+          isDark={isDark}
+          icon={FaRupeeSign}
+          step="06"
+          title="Billing summary"
+          subtitle="Discount, advance paid and totals"
+        >
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              ["Parts", partsSubtotal],
+              ["Labour", laborSubtotal],
+              ["CGST", cgstTotal],
+              ["SGST", sgstTotal],
+            ].map(([l, v]) => (
+              <div key={l} className={`rounded-xl border-2 p-3 ${t.inner}`}>
+                <p
+                  className={`text-[12px] font-bold uppercase tracking-wider ${t.muted}`}
                 >
-                  <Tag size={16} className="text-red-500" />
-                  Discount Type
-                </label>
-                <select
-                  value={form.discountType}
-                  onChange={(e) =>
-                    setForm({ ...form, discountType: e.target.value })
-                  }
-                  className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-gray-50 border-gray-200 text-gray-900"}`}
-                >
-                  <option value="Fixed Amount">Fixed Amount</option>
-                  <option value="Percentage">Percentage</option>
-                </select>
+                  {l}
+                </p>
+                <p className={`text-[16px] font-black ${t.heading}`}>
+                  {fmtMoney(v)}
+                </p>
               </div>
+            ))}
+          </div>
 
-              <div className="space-y-2">
-                <label
-                  className={`flex items-center gap-2 text-sm font-semibold ${isDark ? "text-gray-300" : "text-gray-700"}`}
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <FieldLabel label="Discount" isDark={isDark} />
+              <div className="flex gap-2">
+                <div
+                  className={`flex w-24 shrink-0 rounded-xl border-2 p-1 ${isDark ? "border-white/10" : "border-[#CBD5E1]"}`}
                 >
-                  <IndianRupee size={16} className="text-red-500" />
-                  Discount Value
-                </label>
+                  <button
+                    type="button"
+                    className={seg(form.discountType === "Fixed Amount")}
+                    onClick={() =>
+                      setForm({ ...form, discountType: "Fixed Amount" })
+                    }
+                  >
+                    ₹
+                  </button>
+                  <button
+                    type="button"
+                    className={seg(form.discountType === "Percentage")}
+                    onClick={() =>
+                      setForm({ ...form, discountType: "Percentage" })
+                    }
+                  >
+                    %
+                  </button>
+                </div>
                 <input
                   type="number"
                   min="0"
                   step="0.01"
+                  inputMode="decimal"
                   placeholder="0.00"
                   value={form.discountValue}
                   onChange={(e) =>
                     setForm({ ...form, discountValue: e.target.value })
                   }
-                  className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-gray-50 border-gray-200 text-gray-900"}`}
+                  className={smallInput}
                 />
               </div>
             </div>
 
-            {/* Advance Paid */}
-            <div className="space-y-2">
-              <label
-                className={`flex items-center gap-2 text-sm font-semibold ${isDark ? "text-gray-300" : "text-gray-700"}`}
-              >
-                <IndianRupee size={16} className="text-blue-500" />
-                Advance Paid
-              </label>
+            <div>
+              <FieldLabel label="Advance paid" isDark={isDark} />
               <input
                 type="number"
                 min="0"
                 step="0.01"
+                inputMode="decimal"
                 placeholder="0.00"
                 value={form.advancePaid}
                 onChange={(e) =>
                   setForm({ ...form, advancePaid: e.target.value })
                 }
-                className={`w-full px-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${isDark ? "bg-gray-700 border-gray-600 text-white" : "bg-gray-50 border-gray-200 text-gray-900"}`}
+                className={smallInput}
               />
             </div>
-
-            {/* Billing Summary */}
-            <div
-              className={`p-6 rounded-xl space-y-4 ${isDark ? "bg-green-900/20" : "bg-green-50"}`}
-            >
-              <h3
-                className={`flex items-center gap-2 text-lg font-bold ${isDark ? "text-white" : "text-gray-900"}`}
-              >
-                <IndianRupee size={20} className="text-green-500" />
-                Billing Summary
-              </h3>
-
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <span className={isDark ? "text-gray-300" : "text-gray-700"}>
-                    Parts Subtotal
-                  </span>
-                  <span
-                    className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}
-                  >
-                    ₹{partsSubtotal.toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className={isDark ? "text-gray-300" : "text-gray-700"}>
-                    Labor Subtotal
-                  </span>
-                  <span
-                    className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}
-                  >
-                    ₹{laborSubtotal.toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className={isDark ? "text-gray-300" : "text-gray-700"}>
-                    CGST Total
-                  </span>
-                  <span
-                    className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}
-                  >
-                    ₹{cgstTotal.toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className={isDark ? "text-gray-300" : "text-gray-700"}>
-                    SGST Total
-                  </span>
-                  <span
-                    className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}
-                  >
-                    ₹{sgstTotal.toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className={isDark ? "text-gray-300" : "text-gray-700"}>
-                    Discount
-                  </span>
-                  <span className={`font-semibold text-red-600`}>
-                    -₹{discountAmount.toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className={isDark ? "text-gray-300" : "text-gray-700"}>
-                    Advance Paid
-                  </span>
-                  <span
-                    className={`font-semibold ${isDark ? "text-white" : "text-gray-900"}`}
-                  >
-                    ₹{Number(form.advancePaid || 0).toFixed(2)}
-                  </span>
-                </div>
-
-                <div
-                  className={`border-t-2 pt-3 mt-3 ${isDark ? "border-gray-600" : "border-gray-300"}`}
-                >
-                  <div className="flex justify-between items-center">
-                    <span
-                      className={`text-lg font-bold ${isDark ? "text-white" : "text-gray-900"}`}
-                    >
-                      Grand Total
-                    </span>
-                    <span className="text-2xl font-bold text-green-600">
-                      ₹{grandTotal.toFixed(2)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center mt-2">
-                    <span
-                      className={`text-lg font-bold ${isDark ? "text-white" : "text-gray-900"}`}
-                    >
-                      Balance Due
-                    </span>
-                    <span
-                      className={`text-2xl font-bold ${balanceDue > 0 ? "text-red-600" : "text-green-600"}`}
-                    >
-                      ₹{balanceDue.toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Upload Media */}
-            <div className="space-y-2">
-              <label
-                className={`flex items-center gap-2 text-sm font-semibold ${isDark ? "text-gray-300" : "text-gray-700"}`}
-              >
-                <Upload size={16} className="text-purple-500" />
-                Upload Media (Images/Files)
-              </label>
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all duration-300 hover:border-green-500 ${isDark ? "border-gray-600 bg-gray-700 hover:bg-gray-600" : "border-gray-300 bg-gray-50 hover:bg-gray-100"}`}
-              >
-                <Upload
-                  size={32}
-                  className={`mx-auto mb-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}
-                />
-                <p
-                  className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}
-                >
-                  Click to choose files
-                </p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  multiple
-                  accept="image/*,application/pdf"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-              </div>
-
-              {mediaFiles.length > 0 && (
-                <div className="space-y-2 mt-3">
-                  {mediaFiles.map((file, index) => (
-                    <div
-                      key={index}
-                      className={`flex items-center justify-between p-3 rounded-lg ${isDark ? "bg-gray-700" : "bg-white"}`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <File size={16} className="text-blue-500" />
-                        <span
-                          className={`text-sm ${isDark ? "text-white" : "text-gray-900"}`}
-                        >
-                          {file.name}
-                        </span>
-                      </div>
-                      <button
-                        onClick={() => removeFile(index)}
-                        className="p-1 text-red-500 hover:bg-red-100 rounded transition-colors duration-200"
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Invoice Actions */}
-            <div className="grid grid-cols-2 md:grid-cols-2 gap-4 pt-6">
-              <button
-                disabled={loading}
-                onClick={() => handleSubmit("draft")}
-                className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl transition-all duration-300 ${isDark ? "bg-gray-600 hover:bg-gray-500 text-white disabled:bg-gray-700" : "bg-gray-500 hover:bg-gray-600 text-white disabled:bg-gray-300"}`}
-              >
-                <Save size={16} />
-                Save as Draft
-              </button>
-
-              <button
-                onClick={handleSend}
-                className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl transition-all duration-300 ${
-                  isDark
-                    ? "bg-green-600 hover:bg-green-500 text-white disabled:bg-green-700"
-                    : "bg-green-500 hover:bg-green-600 text-white disabled:bg-gray-300"
-                }`}
-              >
-                <Send size={16} />
-                Send Client Confirmation
-              </button>
-
-              {/* <button
-                disabled={loading || !isEditMode}
-                className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl transition-all duration-300 ${isDark ? "bg-purple-600 hover:bg-purple-500 text-white disabled:bg-gray-700" : "bg-purple-500 hover:bg-purple-600 text-white disabled:bg-gray-300"}`}
-              >
-                <Eye size={16} />
-                Preview Invoice
-              </button> */}
-            </div>
-
-            {/* Create Service Button */}
-            <button
-              disabled={loading}
-              onClick={() => handleSubmit("create")}
-              className="group w-full flex items-center justify-center gap-2 px-6 py-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-95 transition-all duration-300 font-semibold text-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-            >
-              {loading ? (
-                <>
-                  <Loader2 size={20} className="animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save
-                    size={20}
-                    className="group-hover:scale-110 transition-transform"
-                  />
-                  {isEditMode ? "Update Service" : "Create Service"}
-                </>
-              )}
-            </button>
           </div>
-        </div>
+
+          <div
+            className={`mt-4 grid grid-cols-1 gap-3 rounded-xl border-2 p-4 sm:grid-cols-3 ${t.inner}`}
+          >
+            <div>
+              <p className="text-[12px] font-black uppercase tracking-[0.2em] text-slate-400">
+                Discount
+              </p>
+              <p className="text-[16px] font-black text-red-500">
+                − {fmtMoney(discountAmount)}
+              </p>
+            </div>
+            <div>
+              <p className="text-[12px] font-black uppercase tracking-[0.2em] text-slate-400">
+                Grand total
+              </p>
+              <p className={`text-[18px] font-black ${t.heading}`}>
+                {fmtMoney(grandTotal)}
+              </p>
+            </div>
+            <div>
+              <p className="text-[12px] font-black uppercase tracking-[0.2em] text-slate-400">
+                Balance due
+              </p>
+              <p
+                className={`text-[18px] font-black ${balanceDue > 0 ? "text-red-500" : "text-green-600"}`}
+              >
+                {fmtMoney(balanceDue)}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+            <button
+              type="button"
+              onClick={() => navigate("/bike-services")}
+              className={`${btnBase} h-11 border-2 px-6 ${t.btnGhost}`}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => handleSubmit("draft")}
+              className={`${btnBase} h-11 border-2 px-6 ${t.btnGhost}`}
+            >
+              <FiSave size={14} /> Save as draft
+            </button>
+            <button
+              type="button"
+              onClick={handleSend}
+              className={`${btnBase} h-11 bg-green-600 px-6 text-white hover:bg-green-700`}
+            >
+              <FiSend size={14} /> Send client confirmation
+            </button>
+            {saveButton()}
+          </div>
+        </SectionCard>
       </div>
 
-      <style jsx>{`
-        @keyframes fade-in {
-          from {
-            opacity: 0;
-            transform: translateY(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        .animate-fade-in {
-          animation: fade-in 0.5s ease-out;
-        }
-      `}</style>
+      {/* sticky save bar – phone/tablet */}
+      <div className={stickyBarClass(isDark)} style={stickyBarStyle}>
+        <div className="mx-auto flex max-w-xl items-center gap-3">
+          <div className="min-w-0">
+            <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">
+              Grand total
+            </p>
+            <p className={`truncate text-[16px] font-black ${t.heading}`}>
+              {fmtMoney(grandTotal)}
+            </p>
+          </div>
+          {saveButton("ml-auto px-5")}
+        </div>
+      </div>
     </div>
   );
 }

@@ -6,6 +6,14 @@ import BikeReportsList from "./BikeReportsList";
 import BikeClientsReport from "./BikeClientsReport";
 
 import { Toaster, toast } from "react-hot-toast";
+import {
+  PAGE,
+  PageHeading,
+  PageLoader,
+  ErrorBanner,
+  tk,
+  btnBase,
+} from "../bikeUi";
 
 export default function BikeReports() {
   const { isDark } = useTheme();
@@ -99,160 +107,118 @@ const fetchData = async () => {
     toast.success("Export feature coming soon!");
   };
 
+  const t = tk(isDark);
+
   if (loading) {
     return (
-      <div className={`min-h-screen p-6 transition-colors duration-300 ${
-        isDark ? "bg-gray-900" : "bg-gradient-to-br from-gray-50 to-gray-100"
-      }`}>
-        <div className="flex items-center justify-center py-20">
-          <div className="flex flex-col items-center gap-4">
-            <FiRefreshCw className="animate-spin text-blue-600" size={40} />
-            <p className={`text-lg ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-              Loading Bike Reports...
-            </p>
-          </div>
-        </div>
+      <div className={PAGE}>
+        <PageLoader isDark={isDark} text="Loading bike reports…" />
       </div>
     );
   }
 
+  const MODES = [
+    { key: "analytics", label: "Analytics", icon: FiBarChart2 },
+    { key: "reports", label: "Reports", icon: FiFileText },
+    { key: "clients", label: "Clients", icon: FiUsers },
+  ];
+
   return (
-    <div className={`min-h-screen p-6 transition-colors duration-300 ${
-      isDark ? "bg-gray-900" : "bg-gradient-to-br from-gray-50 to-gray-100"
-    }`}>
-      <Toaster position="top-right" />
+    <div className={`${PAGE} print:p-0`}>
+      <Toaster
+        position="top-right"
+        toastOptions={{ style: { fontSize: 14 } }}
+      />
 
-      {/* Header Section */}
-      <div className="mb-8 animate-fade-in">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-blue-500 to-blue-600 bg-clip-text text-transparent">
-              Business Reports & Analytics
-            </h1>
-            <p className={`text-sm ${isDark ? "text-gray-400" : "text-gray-600"}`}>
-              Track performance, revenue, and service insights
-            </p>
-          </div>
+      <div className="mx-auto max-w-[1600px] space-y-4 sm:space-y-5">
+        <PageHeading
+          isDark={isDark}
+          badge="Business insights"
+          title="Reports"
+          accent="& analytics."
+          subtitle="Track performance, revenue and service insights."
+          right={
+            <div className="flex gap-2 print:hidden">
+              <button
+                type="button"
+                onClick={handlePrint}
+                title="Print report"
+                className={`${btnBase} h-10 border-2 px-4 ${t.btnGhost}`}
+              >
+                <FiPrinter size={14} />
+                <span className="hidden sm:inline">Print</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExport}
+                title="Export data"
+                className={`${btnBase} h-10 border-2 px-4 ${t.btnGhost}`}
+              >
+                <FiDownload size={14} />
+                <span className="hidden sm:inline">Export</span>
+              </button>
+              <button
+                type="button"
+                onClick={fetchData}
+                title="Refresh data"
+                className={`${btnBase} h-10 px-4 ${t.btnPrimary} shadow-lg`}
+              >
+                <FiRefreshCw size={14} />
+                <span className="hidden sm:inline">Refresh</span>
+              </button>
+            </div>
+          }
+        />
+
+        {error && <ErrorBanner message={error} onRetry={fetchData} />}
+
+        {/* Mode tabs */}
+        <div
+          className={`flex w-full gap-1 overflow-x-auto rounded-xl border-2 p-1 sm:w-fit print:hidden ${isDark ? "border-white/10 bg-[#000814]/40" : "border-[#CBD5E1] bg-white"}`}
+        >
+          {MODES.map((m) => {
+            const on = mode === m.key;
+            return (
+              <button
+                key={m.key}
+                type="button"
+                onClick={() => toggleMode(m.key)}
+                className={`flex h-9 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-[12px] font-black uppercase tracking-wider transition sm:flex-none ${
+                  on
+                    ? t.chipNavy
+                    : `${t.muted} ${isDark ? "hover:text-white" : "hover:text-[#001F3F]"}`
+                }`}
+              >
+                <m.icon size={12} />
+                {m.label}
+              </button>
+            );
+          })}
         </div>
+
+        {/* Content Area */}
+        {mode === "analytics" && (
+          <BikeAnalyticsView
+            invoices={invoices}
+            services={services}
+            clients={clients}
+            isDark={isDark}
+          />
+        )}
+
+        {mode === "reports" && (
+          <BikeReportsList
+            invoices={invoices}
+            clients={clients}
+            services={services}
+            isDark={isDark}
+          />
+        )}
+
+        {mode === "clients" && (
+          <BikeClientsReport clients={clients} isDark={isDark} />
+        )}
       </div>
-
-      {/* Mode Toggle & Actions */}
-      <div className="flex flex-col md:flex-row gap-4 items-start md:items-center mb-8 animate-slide-down">
-        {/* Mode Toggle Buttons */}
-        <div className={`flex gap-2 p-1.5 rounded-xl ${
-          isDark ? "bg-gray-800" : "bg-white shadow-md"
-        }`}>
-          <button
-            onClick={() => toggleMode("analytics")}
-            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${
-              mode === "analytics"
-                ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg scale-105"
-                : isDark
-                ? "text-gray-400 hover:text-white hover:bg-gray-700"
-                : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-            }`}
-          >
-            <FiBarChart2 size={20} />
-            Analytics
-          </button>
-
-          <button
-            onClick={() => toggleMode("reports")}
-            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${
-              mode === "reports"
-                ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg scale-105"
-                : isDark
-                ? "text-gray-400 hover:text-white hover:bg-gray-700"
-                : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-            }`}
-          >
-            <FiFileText size={20} />
-            Reports
-          </button>
-
-          <button
-            onClick={() => toggleMode("clients")}
-            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all duration-300 ${
-              mode === "clients"
-                ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg scale-105"
-                : isDark
-                ? "text-gray-400 hover:text-white hover:bg-gray-700"
-                : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-            }`}
-          >
-            <FiUsers size={20} />
-            Clients
-          </button>
-
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex gap-3 ml-auto">
-          <button
-            onClick={handlePrint}
-            className={`flex items-center gap-2 px-4 py-3 rounded-xl font-medium transition-all duration-300 hover:scale-105 active:scale-95 ${
-              isDark
-                ? "bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700"
-                : "bg-white text-gray-700 hover:bg-gray-50 border border-gray-200 shadow-sm"
-            }`}
-            title="Print Report"
-          >
-            <FiPrinter size={20} />
-            <span className="hidden sm:inline">Print</span>
-          </button>
-
-          <button
-            onClick={handleExport}
-            className={`flex items-center gap-2 px-4 py-3 rounded-xl font-medium transition-all duration-300 hover:scale-105 active:scale-95 ${
-              isDark
-                ? "bg-gray-800 text-gray-300 hover:bg-gray-700 border border-gray-700"
-                : "bg-white text-gray-700 hover:bg-gray-50 border border-gray-200 shadow-sm"
-            }`}
-            title="Export Data"
-          >
-            <FiDownload size={20} />
-            <span className="hidden sm:inline">Export</span>
-          </button>
-
-          <button
-            onClick={fetchData}
-            className="flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-medium shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-300"
-            title="Refresh Data"
-          >
-            <FiRefreshCw size={20} />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
-        </div>
-      </div>
-
-{/* Content Area */}
-<div className="animate-fade-in">
-  {mode === "analytics" && (
-    <BikeAnalyticsView
-      invoices={invoices}
-      services={services}
-      clients={clients}
-      isDark={isDark}
-    />
-  )}
-
-  {mode === "reports" && (
-    <BikeReportsList
-      invoices={invoices}
-      clients={clients}
-      services={services}
-      isDark={isDark}
-    />
-  )}
-
-  {mode === "clients" && (
-    <BikeClientsReport
-      clients={clients}
-      isDark={isDark}
-    />
-  )}
-</div>
-
     </div>
   );
 }

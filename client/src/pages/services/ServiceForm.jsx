@@ -1,5 +1,12 @@
 // client/src/pages/services/ServiceForm.jsx  (Car CRM – create / edit job card)
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import { useNavigate, useParams, Link, useLocation } from "react-router-dom";
 import {
   FiTool,
@@ -126,6 +133,11 @@ export default function ServiceForm() {
   const [clientOpen, setClientOpen] = useState(false);
   const [clientResults, setClientResults] = useState([]);
   const clientBoxRef = useRef(null);
+  // the client dropdown is rendered in a portal (fixed to the viewport) so the
+  // SectionCard's `overflow-hidden` border can never clip it
+  const clientFieldRef = useRef(null);
+  const clientMenuRef = useRef(null);
+  const [clientMenuRect, setClientMenuRect] = useState(null);
 
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -213,12 +225,43 @@ export default function ServiceForm() {
 
   useEffect(() => {
     const onDown = (e) => {
-      if (clientBoxRef.current && !clientBoxRef.current.contains(e.target))
-        setClientOpen(false);
+      const insideBox = clientBoxRef.current?.contains(e.target);
+      const insideMenu = clientMenuRef.current?.contains(e.target);
+      if (!insideBox && !insideMenu) setClientOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
   }, []);
+
+  // position of the floating client dropdown (viewport coords, under the input)
+  const updateClientMenuRect = () => {
+    const el = clientFieldRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const top = r.bottom + 4;
+    setClientMenuRect({
+      top,
+      left: r.left,
+      width: r.width,
+      maxHeight: Math.max(160, Math.min(256, window.innerHeight - top - 12)),
+    });
+  };
+
+  useLayoutEffect(() => {
+    if (clientOpen && !selectedClient) updateClientMenuRect();
+  }, [clientOpen, selectedClient]);
+
+  // keep the dropdown glued to the input while the page / a panel scrolls or resizes
+  useEffect(() => {
+    if (!clientOpen || selectedClient) return;
+    const onReposition = () => updateClientMenuRect();
+    window.addEventListener("scroll", onReposition, true);
+    window.addEventListener("resize", onReposition);
+    return () => {
+      window.removeEventListener("scroll", onReposition, true);
+      window.removeEventListener("resize", onReposition);
+    };
+  }, [clientOpen, selectedClient]);
 
   // initial sub-services for a category
   useEffect(() => {
@@ -824,7 +867,7 @@ export default function ServiceForm() {
                     required
                     isDark={isDark}
                   />
-                  <div className="relative">
+                  <div className="relative" ref={clientFieldRef}>
                     <FiSearch
                       className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
                       size={16}
@@ -841,45 +884,58 @@ export default function ServiceForm() {
                       className={`${inputCls} pl-10`}
                     />
                   </div>
-                  {clientOpen && (
-                    <div className={menuCls}>
-                      {clientResults.length ? (
-                        clientResults.map((c) => (
-                          <button
-                            type="button"
-                            key={c.id}
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => pickClient(c)}
-                            className={optionCls}
-                          >
-                            <span className="min-w-0">
-                              <span className="block truncate font-bold">
-                                {c.fullName}
+                  {clientOpen &&
+                    clientMenuRect &&
+                    createPortal(
+                      <div
+                        ref={clientMenuRef}
+                        style={{
+                          position: "fixed",
+                          top: clientMenuRect.top,
+                          left: clientMenuRect.left,
+                          width: clientMenuRect.width,
+                          maxHeight: clientMenuRect.maxHeight,
+                        }}
+                        className={`z-[1000] overflow-y-auto rounded-xl border-2 shadow-2xl ${t.menu}`}
+                      >
+                        {clientResults.length ? (
+                          clientResults.map((c) => (
+                            <button
+                              type="button"
+                              key={c.id}
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => pickClient(c)}
+                              className={optionCls}
+                            >
+                              <span className="min-w-0">
+                                <span className="block truncate font-bold">
+                                  {c.fullName}
+                                </span>
+                                <span
+                                  className={`block truncate text-[12px] ${t.muted}`}
+                                >
+                                  {[c.vehicleMake, c.vehicleModel]
+                                    .filter(Boolean)
+                                    .join(" ")}
+                                  {c.phone ? ` · ${c.phone}` : ""}
+                                </span>
                               </span>
-                              <span
-                                className={`block truncate text-[12px] ${t.muted}`}
-                              >
-                                {[c.vehicleMake, c.vehicleModel]
-                                  .filter(Boolean)
-                                  .join(" ")}
-                                {c.phone ? ` · ${c.phone}` : ""}
-                              </span>
-                            </span>
-                            <Plate value={c.regNumber} size="sm" />
-                          </button>
-                        ))
-                      ) : (
-                        <div className={`px-3 py-3 text-[14px] ${t.muted}`}>
-                          No client found.{" "}
-                          <Link
-                            to="/clients/new"
-                            className="font-bold underline"
-                          >
-                            Add new client
-                          </Link>
-                        </div>
-                      )}
-                    </div>
+                              <Plate value={c.regNumber} size="sm" />
+                            </button>
+                          ))
+                        ) : (
+                          <div className={`px-3 py-3 text-[14px] ${t.muted}`}>
+                            No client found.{" "}
+                            <Link
+                              to="/clients/new"
+                              className="font-bold underline"
+                            >
+                              Add new client
+                            </Link>
+                          </div>
+                        )}
+                      </div>,
+                      document.body,
                   )}
                 </div>
               )}

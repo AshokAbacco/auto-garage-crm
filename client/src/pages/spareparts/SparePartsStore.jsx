@@ -41,7 +41,7 @@ import {
 /* ---------- store website (Buy button) ---------- */
 const STORE_URL = (
   import.meta.env.VITE_SPARE_PARTS_STORE_URL ||
-  "https://motordesk-spareparts.onrender.com"
+  "https://spareparts.themotordesk.com"
 ).replace(/\/+$/, "");
 
 // deep-link to a product on the store. Placeholders: :id  :slug  :name

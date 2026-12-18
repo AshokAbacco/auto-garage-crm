@@ -39,16 +39,24 @@ import {
 } from "../clients/components/clientUi";
 
 /* ---------- store website (Buy button) ---------- */
+const DEFAULT_STORE_URL = "https://spareparts.themotordesk.com";
+// old store address: products no longer load there, so ignore it if a
+// deployment still has it in VITE_SPARE_PARTS_STORE_URL
+const OLD_STORE_HOST = "motordesk-spareparts.onrender.com";
+
+const envStoreUrl = (import.meta.env.VITE_SPARE_PARTS_STORE_URL || "").trim();
 const STORE_URL = (
-  import.meta.env.VITE_SPARE_PARTS_STORE_URL ||
-  "https://spareparts.themotordesk.com"
+  envStoreUrl && !envStoreUrl.includes(OLD_STORE_HOST)
+    ? envStoreUrl
+    : DEFAULT_STORE_URL
 ).replace(/\/+$/, "");
 
 // deep-link to a product on the store. Placeholders: :id  :slug  :name
-const PRODUCT_PATH = import.meta.env.VITE_SPARE_PARTS_PRODUCT_PATH || "";
+const PRODUCT_PATH =
+  import.meta.env.VITE_SPARE_PARTS_PRODUCT_PATH || "/shop/product/:id";
 
 const buyUrl = (product) => {
-  if (!PRODUCT_PATH || !product) return `${STORE_URL}/`;
+  if (!product?.id) return `${STORE_URL}/`;
   const values = {
     id: product.id,
     slug: product.slug || product.id,
